@@ -190,19 +190,25 @@ export class TopologyVisualizer {
     badge.textContent = pkt.label;
     g.appendChild(badge);
 
+    g.setAttribute("transform", `translate(${start.x}, ${start.y})`);
     this.svg.appendChild(g);
 
     const duration = 900;
-    const t0 = performance.now();
+    let t0: number | null = null;
 
     const step = (now: number) => {
-      const progress = Math.min(1, (now - t0) / duration);
+      if (t0 === null) t0 = now;
+      const progress = Math.max(0, Math.min(1, (now - t0) / duration));
       const segments = waypoints.length - 1;
       const scaled = progress * segments;
-      const segIdx = Math.min(segments - 1, Math.floor(scaled));
+      const segIdx = Math.max(0, Math.min(segments - 1, Math.floor(scaled)));
       const localT = scaled - segIdx;
       const p0 = waypoints[segIdx];
       const p1 = waypoints[segIdx + 1];
+      if (!p0 || !p1) {
+        g.remove();
+        return;
+      }
       const x = p0.x + (p1.x - p0.x) * localT;
       const y = p0.y + (p1.y - p0.y) * localT;
       g.setAttribute("transform", `translate(${x}, ${y})`);
