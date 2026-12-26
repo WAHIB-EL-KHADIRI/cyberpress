@@ -580,7 +580,7 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
                 },
                 QuizQuestion {
                     id: "q10-2".into(),
-                    prompt: "Di SiberPress, siapa yang memproses perintah seperti `scan` dan `ufw` di dalam browser?",
+                    prompt: "Di SiberPress, siapa yang memproses perintah seperti `scan` dan `ufw` di dalam browser?".into(),
                     options: vec![
                         "Mesin simulasi Rust yang dikompilasi ke WebAssembly (WASM)".into(),
                         "Server TryHackMe berbayar".into(),
