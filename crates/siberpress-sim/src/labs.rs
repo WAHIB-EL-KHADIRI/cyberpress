@@ -98,10 +98,10 @@ pub fn sha256_hex(input: &[u8]) -> String {
     }
     msg.extend_from_slice(&bit_len.to_be_bytes());
 
-    for chunk in msg.chunks_exact(64) {
+    for chunk in msg.as_chunks::<64>().0 {
         let mut w = [0u32; 64];
-        for (slot, b) in w[..16].iter_mut().zip(chunk.chunks_exact(4)) {
-            *slot = u32::from_be_bytes([b[0], b[1], b[2], b[3]]);
+        for (slot, b) in w[..16].iter_mut().zip(chunk.as_chunks::<4>().0) {
+            *slot = u32::from_be_bytes(*b);
         }
         for i in 16..64 {
             let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
@@ -195,7 +195,7 @@ pub fn base64_decode(encoded: &str) -> Result<String, String> {
         return Err("Base64 tidak valid (panjang harus kelipatan 4).".into());
     }
     let mut bytes = Vec::new();
-    for chunk in clean.chunks_exact(4) {
+    for chunk in clean.as_chunks::<4>().0 {
         let c0 = val(chunk[0]).ok_or_else(|| "Karakter Base64 tidak valid.".to_string())?;
         let c1 = val(chunk[1]).ok_or_else(|| "Karakter Base64 tidak valid.".to_string())?;
         let c2 = if chunk[2] == b'=' {
