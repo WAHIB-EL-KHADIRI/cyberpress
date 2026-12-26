@@ -1,0 +1,61 @@
+name: CI & Build Web Bundle
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust-check:
+    name: Rust Format, Clippy & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Run Rust unit tests
+        run: cargo test -p siberpress-sim --verbose
+
+  build-web:
+    name: Build Rust WASM + Editorial Web UI
+    needs: rust-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - name: Compile Rust to WebAssembly
+        run: wasm-pack build crates/siberpress-wasm --target web --release --out-dir ../../web/src/wasm-pkg
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install frontend dependencies & typecheck + build
+        working-directory: web
+        run: |
+          npm install
+          npx tsc --noEmit
+          npm run build
+      - name: Upload deployable static web bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: siberpress-web-dist
+          path: web/dist/
+          retention-days: 30

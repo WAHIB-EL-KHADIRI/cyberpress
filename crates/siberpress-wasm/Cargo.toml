@@ -1,0 +1,20 @@
+[package]
+name = "siberpress-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "WebAssembly bindings exposing SiberPress simulation engine to the browser"
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+siberpress-sim = { path = "../siberpress-sim" }
+wasm-bindgen = "0.2"

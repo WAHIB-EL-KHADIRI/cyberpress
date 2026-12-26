@@ -1,0 +1,9 @@
+/target/
+/web/node_modules/
+/web/dist/
+/web/src/wasm-pkg/
+Cargo.lock
+*.log
+.DS_Store
+.env
+.env.*
