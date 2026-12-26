@@ -1,13 +1,20 @@
-use std::collections::BTreeMap;
+//! Pure-Rust writable virtual Linux filesystem for SiberPress v1.0.
+//! Supports directories, hidden dotfiles, permissions (`chmod`), pipes (`grep`),
+//! redirects (`>`, `>>`), `find`, `cp`, `mv`, `rm`, and pre-seeded lab files across Tiers 1-6.
 
-use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
 
-/// In-memory virtual Linux filesystem for safe, zero-server browser terminal labs.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
+pub struct VFile {
+    pub content: String,
+    pub perms: String,
+}
+
+#[derive(Debug, Clone)]
 pub struct VirtualFs {
-    cwd: String,
-    dirs: Vec<String>,
-    files: BTreeMap<String, String>,
+    pub cwd: String,
+    dirs: BTreeSet<String>,
+    files: BTreeMap<String, VFile>,
 }
 
 impl Default for VirtualFs {
@@ -18,95 +25,246 @@ impl Default for VirtualFs {
 
 impl VirtualFs {
     pub fn new() -> Self {
-        let mut fs = Self {
-            cwd: "/home/student".to_string(),
-            dirs: vec![
-                "/".to_string(),
-                "/etc".to_string(),
-                "/home".to_string(),
-                "/home/student".to_string(),
-                "/home/student/misi".to_string(),
-                "/proc".to_string(),
-                "/var".to_string(),
-                "/var/log".to_string(),
-            ],
-            files: BTreeMap::new(),
+        let mut dirs = BTreeSet::new();
+        for d in [
+            "/",
+            "/home",
+            "/home/student",
+            "/home/student/misi",
+            "/home/student/scripts",
+            "/home/student/project",
+            "/home/student/project/src",
+            "/home/student/web",
+            "/etc",
+            "/etc/ufw",
+            "/etc/sudoers.d",
+            "/proc",
+            "/var",
+            "/var/log",
+            "/srv",
+            "/srv/web",
+            "/opt",
+            "/opt/siberpress",
+        ] {
+            dirs.insert(d.to_string());
+        }
+
+        let mut files = BTreeMap::new();
+        let mut add = |path: &str, perms: &str, content: &str| {
+            files.insert(
+                path.to_string(),
+                VFile {
+                    content: content.to_string(),
+                    perms: perms.to_string(),
+                },
+            );
         };
 
-        fs.files.insert(
-            "/home/student/README.txt".to_string(),
-            "Selamat datang di SiberPress Virtual Linux Shell (berjalan 100% di Rust WASM).\n\
-Ketik `help` untuk melihat daftar perintah.\n\
-Cek folder `misi/` dengan perintah `ls misi` lalu baca isinya dengan `cat misi/briefing.txt`."
-                .to_string(),
+        add(
+            "/home/student/README.txt",
+            "-rw-r--r--",
+            "Selamat datang di SiberPress v1.0 (Rust -> WebAssembly Sandbox)!\n\
+             Seluruh 21 Modul (Modul 0 s.d. Modul 20) berjalan 100% lokal di browser.\n\
+             0 biaya server, 0 limit jam harian, 100% legal & terisolasi.\n\
+             Ketik `help` untuk melihat semua perintah, atau klik chip eksperimen di panel kiri.",
         );
 
-        fs.files.insert(
-            "/home/student/misi/briefing.txt".to_string(),
-            "=== BRIEFING LAB MODUL 2 ===\n\
-Target Lab Terisolasi: 10.10.2.50 (srv-app.local)\n\
-1. Misi Red Team: Cari port SSH alternatif yang terbuka dengan `scan 10.10.2.50` lalu hubungkan pakai `nc 10.10.2.50 <port>`.\n\
-2. Misi Blue Team: Cek firewall dengan `ufw status`. Buka port web 80/tcp (`ufw allow 80/tcp`) dan tutup Telnet berbahaya 23/tcp (`ufw deny 23/tcp`), lalu uji dengan `curl http://10.10.2.50:80`."
-                .to_string(),
+        add(
+            "/home/student/misi/briefing.txt",
+            "-rw-r--r--",
+            "=== BRIEFING LAB JARINGAN (MODUL 2) ===\n\
+             Target Lab Legal: srv-app.local (10.10.2.50)\n\
+             1. RED TEAM : Pindai port terbuka dengan `scan 10.10.2.50` lalu ketuk port SSH alternatif.\n\
+             2. BLUE TEAM: Tutup pintu Telnet berbahaya (`ufw deny 23/tcp`), buka web (`ufw allow 80/tcp`),\n\
+                lalu uji dengan `curl http://srv-app.local`.",
         );
 
-        fs.files.insert(
-            "/proc/cpuinfo".to_string(),
-            "model name\t: Virtual Ryzen 7 Lab Core (WASM Sandbox)\n\
-cpu cores\t: 8\n\
-threads\t\t: 16\n\
-note\t\t: CPU = Koki di dapur; mengeksekusi instruksi satu per satu sangat cepat."
-                .to_string(),
+        add(
+            "/home/student/.secret_note",
+            "-rw-------",
+            "# File Tersembunyi Linux (Modul 5)\n\
+             Selamat! Kamu menemukan file dotfile dengan `ls -la` atau `find`.\n\
+             STATUS=OK\n\
+             SECRET_TOKEN=FLAG{LINUX_SHELL_PIPE_MASTER}",
         );
 
-        fs.files.insert(
-            "/proc/meminfo".to_string(),
-            "MemTotal:       16384000 kB\n\
-MemAvailable:   12480000 kB\n\
-StackSize:          8192 kB (cepat, ukuran tetap, LIFO)\n\
-HeapAlloc:       Dynamic (fleksibel, dikelola Ownership di Rust)\n\
-StorageNVMe:   512000000 kB (permanen walau listrik mati)"
-                .to_string(),
+        add(
+            "/home/student/scripts/audit.py",
+            "-rwxr-xr-x",
+            "#!/usr/bin/env python3\n\
+             # Skrip Otomatisasi Audit Log SSH (Modul 8)\n\
+             from collections import Counter\n\n\
+             with open('/var/log/auth.log') as f:\n\
+                 ips = [line.split()[-1] for line in f if 'FAILED' in line]\n\
+             top_ip, count = Counter(ips).most_common(1)[0]\n\
+             print(f'Attacker IP: {top_ip} ({count} percobaan gagal)')",
         );
 
-        fs.files.insert(
-            "/etc/hosts".to_string(),
+        add(
+            "/home/student/project/Cargo.toml",
+            "-rw-r--r--",
+            "[package]\n\
+             name = \"siberpress-demo\"\n\
+             version = \"0.1.0\"\n\
+             edition = \"2024\"\n\n\
+             [dependencies]\n\
+             tokio = { version = \"1\", features = [\"full\"] }",
+        );
+
+        add(
+            "/home/student/project/src/main.rs",
+            "-rw-r--r--",
+            "fn main() {\n\
+                 let pesan = String::from(\"Halo Rust Ownership!\");\n\
+                 cetak_pinjam(&pesan); // Borrowing (&) menjaga ownership tetap aman\n\
+                 println!(\"{pesan}\");\n\
+             }\n\n\
+             fn cetak_pinjam(s: &str) {\n\
+                 println!(\"Meminjam: {s}\");\n\
+             }",
+        );
+
+        add(
+            "/home/student/web/index.html",
+            "-rw-r--r--",
+            "<!DOCTYPE html>\n\
+             <html lang=\"id\">\n\
+             <main class=\"split-view\">\n\
+               <section aria-label=\"Materi\">Editorial Newsreader</section>\n\
+               <section aria-label=\"Lab\">xterm.js + Rust WASM</section>\n\
+             </main>\n\
+             </html>",
+        );
+
+        add(
+            "/home/student/web/app.ts",
+            "-rw-r--r--",
+            "export async function loadModule(id: string) {\n\
+               const res = await fetch(`/api/modules/${id}`);\n\
+               return res.json();\n\
+             }",
+        );
+
+        add(
+            "/etc/hosts",
+            "-rw-r--r--",
             "127.0.0.1       localhost\n\
-10.10.2.1       fw-gateway.local\n\
-10.10.2.50      srv-app.local\n\
-104.21.40.10    lab.siberpress.id"
-                .to_string(),
+             10.10.2.10      laptop-student.local\n\
+             10.10.2.1       fw-gateway.local\n\
+             10.10.2.50      srv-app.local\n\
+             104.21.40.10    lab.siberpress.id",
         );
 
-        fs.files.insert(
-            "/var/log/firewall.log".to_string(),
-            "[BOOT] SiberPress Firewall initialized (default policy: inspect)\n\
-[WARN] Port 23/tcp (Telnet plaintext) currently ALLOW - security risk!\n\
-[INFO] Port 80/tcp (HTTP) currently DENY - web service unreachable"
-                .to_string(),
+        add(
+            "/etc/resolv.conf",
+            "-rw-r--r--",
+            "nameserver 1.1.1.1\n\
+             nameserver 8.8.8.8",
         );
 
-        fs
-    }
+        add(
+            "/etc/ufw/ufw.conf",
+            "-rw-r--r--",
+            "ENABLED=yes\n\
+             DEFAULT_INPUT_POLICY=DROP\n\
+             DEFAULT_OUTPUT_POLICY=ALLOW",
+        );
 
-    pub fn cwd(&self) -> &str {
-        &self.cwd
-    }
+        add(
+            "/etc/sudoers.d/student",
+            "-r--r-----",
+            "# Audit PrivEsc (Modul 18)\n\
+             student ALL=(root) NOPASSWD: /usr/bin/systemctl status siberpress",
+        );
 
-    pub fn append_log(&mut self, line: &str) {
-        let entry = self
-            .files
-            .entry("/var/log/firewall.log".to_string())
-            .or_default();
-        if !entry.is_empty() {
-            entry.push('\n');
+        add(
+            "/proc/cpuinfo",
+            "-r--r--r--",
+            "processor       : 0..15\n\
+             model name      : AMD Ryzen 7 7735HS (8C/16T Virtual Lab)\n\
+             cache size      : 16384 KB\n\
+             stack_example   : i32, bool, [u8; 4] -> cepat & ukuran tetap (LIFO)\n\
+             heap_example    : String, Vec<T> -> dinamis via allocator & Ownership Rust\n\
+             lab_flag        : FLAG{CPU_RAM_STACK_HEAP}",
+        );
+
+        add(
+            "/proc/meminfo",
+            "-r--r--r--",
+            "MemTotal:       16384000 kB\n\
+             MemAvailable:   11842000 kB\n\
+             KernelMode:     Protected Ring 0 (Isolasi proses & container namespaces)",
+        );
+
+        add(
+            "/var/log/firewall.log",
+            "-rw-r--r--",
+            "[2026-12-26 20:00:01] UFW INIT: Default incoming DENY, outgoing ALLOW\n\
+             [2026-12-26 20:01:12] IDS ALERT: Port 23/tcp (telnet plaintext) masih terbuka!\n\
+             [2026-12-26 20:02:05] WARN: Port 80/tcp (http) diblokir tidak sengaja oleh admin.",
+        );
+
+        add(
+            "/var/log/auth.log",
+            "-rw-r--r--",
+            "Dec 26 20:10:01 srv-app sshd[412]: FAILED password for root from 203.0.113.42\n\
+             Dec 26 20:10:03 srv-app sshd[413]: FAILED password for admin from 203.0.113.42\n\
+             Dec 26 20:10:05 srv-app sshd[414]: FAILED password for ubuntu from 203.0.113.42\n\
+             Dec 26 20:10:09 srv-app sshd[415]: ACCEPTED publickey for student from 10.10.2.10\n\
+             Dec 26 20:10:12 srv-app sshd[416]: FAILED password for root from 203.0.113.42",
+        );
+
+        add(
+            "/var/log/nginx-access.log",
+            "-rw-r--r--",
+            "10.10.2.10 - GET / HTTP/2 200 1020\n\
+             10.10.2.10 - GET /old-page HTTP/2 301 0\n\
+             10.10.2.10 - GET /admin HTTP/2 403 184\n\
+             10.10.2.10 - GET /tidak-ada HTTP/2 404 92\n\
+             10.10.2.10 - POST /api/login HTTP/2 200 412",
+        );
+
+        add(
+            "/srv/web/app_axum.rs",
+            "-rw-r--r--",
+            "// Contoh kode lab OWASP Top 10 (Modul 17) — sengaja rentan sebelum dipatch!\n\
+             // 1) SQLi : format!(\"SELECT * FROM users WHERE name = '{}'\", input)\n\
+             //    Fix  : sqlx::query!(\"SELECT * FROM users WHERE name = $1\", input)\n\
+             // 2) XSS  : Html(format!(\"<p>Halo {}</p>\", user_bio)) -> butuh HTML escaping\n\
+             // 3) IDOR : GET /api/invoice/:id tanpa cek `invoice.owner_id == session.user_id`",
+        );
+
+        add(
+            "/opt/siberpress/Dockerfile",
+            "-rw-r--r--",
+            "FROM rust:1.88-slim AS builder\n\
+             # Audit Keamanan Container (Modul 18):\n\
+             # Pastikan dijalankan dengan: --cap-drop ALL --read-only --memory 256m\n\
+             # dan Egress Firewall untuk memblokir port crypto-mining (3333/tcp)!",
+        );
+
+        add(
+            "/opt/siberpress/curriculum.toml",
+            "-rw-r--r--",
+            "[platform]\n\
+             name = \"SiberPress\"\n\
+             version = \"1.0.0\"\n\
+             modules_total = 21\n\
+             tiers = 6\n\
+             cost_server_mvp = \"Rp 0 (100% Rust -> WASM di browser)\"\n\
+             reverse_proxy = \"Cloudflare Edge HTTPS / Caddy\"",
+        );
+
+        Self {
+            cwd: "/home/student".to_string(),
+            dirs,
+            files,
         }
-        entry.push_str(line);
     }
 
     pub fn resolve_path(&self, raw: &str) -> String {
         let trimmed = raw.trim();
-        let combined = if trimmed.is_empty() || trimmed == "~" {
+        let expanded = if trimmed == "~" {
             "/home/student".to_string()
         } else if let Some(rest) = trimmed.strip_prefix("~/") {
             format!("/home/student/{rest}")
@@ -118,49 +276,54 @@ StorageNVMe:   512000000 kB (permanen walau listrik mati)"
             format!("{}/{trimmed}", self.cwd)
         };
 
-        let mut parts: Vec<&str> = Vec::new();
-        for seg in combined.split('/') {
+        let mut stack: Vec<&str> = Vec::new();
+        for seg in expanded.split('/') {
             match seg {
                 "" | "." => {}
                 ".." => {
-                    parts.pop();
+                    stack.pop();
                 }
-                other => parts.push(other),
+                other => stack.push(other),
             }
         }
-
-        if parts.is_empty() {
+        if stack.is_empty() {
             "/".to_string()
         } else {
-            format!("/{}", parts.join("/"))
+            format!("/{}", stack.join("/"))
         }
     }
 
-    pub fn cd(&mut self, target: &str) -> Result<String, String> {
+    pub fn change_dir(&mut self, target: &str) -> Result<String, String> {
         let resolved = self.resolve_path(target);
-        if self.dirs.iter().any(|d| d == &resolved) {
+        if self.dirs.contains(&resolved) {
             self.cwd = resolved.clone();
             Ok(resolved)
-        } else if self.files.contains_key(&resolved) {
-            Err(format!("cd: bukan direktori: {target}"))
         } else {
             Err(format!("cd: direktori tidak ditemukan: {target}"))
         }
     }
 
-    pub fn ls(&self, target: Option<&str>) -> Result<Vec<String>, String> {
+    pub fn list_dir(
+        &self,
+        target: Option<&str>,
+        show_all: bool,
+        long_fmt: bool,
+    ) -> Result<String, String> {
         let dir = match target {
-            Some(t) if !t.trim().is_empty() => self.resolve_path(t),
-            _ => self.cwd.clone(),
+            Some(p) => self.resolve_path(p),
+            None => self.cwd.clone(),
         };
 
-        if self.files.contains_key(&dir) {
-            let name = dir.rsplit('/').next().unwrap_or(&dir).to_string();
-            return Ok(vec![name]);
-        }
-
-        if !self.dirs.iter().any(|d| d == &dir) {
-            return Err(format!("ls: tidak dapat mengakses '{dir}': tidak ada"));
+        if !self.dirs.contains(&dir) {
+            if let Some(f) = self.files.get(&dir) {
+                let name = dir.rsplit('/').next().unwrap_or(&dir);
+                return Ok(if long_fmt {
+                    format!("{} {:>5} {}", f.perms, f.content.len(), name)
+                } else {
+                    name.to_string()
+                });
+            }
+            return Err(format!("ls: tidak dapat mengakses '{dir}': tidak ditemukan"));
         }
 
         let prefix = if dir == "/" {
@@ -169,39 +332,178 @@ StorageNVMe:   512000000 kB (permanen walau listrik mati)"
             format!("{dir}/")
         };
 
-        let mut items: Vec<String> = Vec::new();
+        let mut entries: Vec<(String, bool, String, usize)> = Vec::new();
 
         for d in &self.dirs {
             if let Some(rest) = d.strip_prefix(&prefix)
                 && !rest.is_empty()
                 && !rest.contains('/')
+                && (show_all || !rest.starts_with('.'))
             {
-                items.push(format!("{rest}/"));
+                entries.push((format!("{rest}/"), true, "drwxr-xr-x".to_string(), 4096));
             }
         }
 
-        for f in self.files.keys() {
-            if let Some(rest) = f.strip_prefix(&prefix)
+        for (path, f) in &self.files {
+            if let Some(rest) = path.strip_prefix(&prefix)
                 && !rest.is_empty()
                 && !rest.contains('/')
+                && (show_all || !rest.starts_with('.'))
             {
-                items.push(rest.to_string());
+                entries.push((rest.to_string(), false, f.perms.clone(), f.content.len()));
             }
         }
 
-        items.sort();
-        Ok(items)
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+
+        if entries.is_empty() {
+            return Ok("(kosong)".to_string());
+        }
+
+        if long_fmt {
+            let lines: Vec<String> = entries
+                .into_iter()
+                .map(|(name, _, perms, sz)| format!("{perms} student student {sz:>5} {name}"))
+                .collect();
+            Ok(lines.join("\n"))
+        } else {
+            let names: Vec<String> = entries.into_iter().map(|(name, _, _, _)| name).collect();
+            Ok(names.join("  "))
+        }
     }
 
-    pub fn cat(&self, target: &str) -> Result<String, String> {
+    pub fn read_file(&self, target: &str) -> Result<&str, String> {
         let resolved = self.resolve_path(target);
-        if let Some(content) = self.files.get(&resolved) {
-            Ok(content.clone())
-        } else if self.dirs.iter().any(|d| d == &resolved) {
-            Err(format!("cat: {target}: adalah direktori"))
-        } else {
-            Err(format!("cat: {target}: file tidak ditemukan"))
+        self.files
+            .get(&resolved)
+            .map(|f| f.content.as_str())
+            .ok_or_else(|| format!("cat: {target}: file tidak ditemukan"))
+    }
+
+    pub fn write_file(&mut self, target: &str, content: String) -> Result<String, String> {
+        let resolved = self.resolve_path(target);
+        let parent = parent_dir(&resolved);
+        if !self.dirs.contains(&parent) {
+            return Err(format!("Direktori induk tidak ditemukan: {parent}"));
         }
+        let perms = self
+            .files
+            .get(&resolved)
+            .map(|f| f.perms.clone())
+            .unwrap_or_else(|| "-rw-r--r--".to_string());
+        self.files.insert(resolved.clone(), VFile { content, perms });
+        Ok(resolved)
+    }
+
+    pub fn append_file(&mut self, target: &str, extra: &str) -> Result<String, String> {
+        let resolved = self.resolve_path(target);
+        if let Some(entry) = self.files.get_mut(&resolved) {
+            if !entry.content.is_empty() && !entry.content.ends_with('\n') {
+                entry.content.push('\n');
+            }
+            entry.content.push_str(extra);
+            Ok(resolved)
+        } else {
+            self.write_file(target, extra.to_string())
+        }
+    }
+
+    pub fn make_dir(&mut self, target: &str) -> Result<String, String> {
+        let resolved = self.resolve_path(target);
+        let parent = parent_dir(&resolved);
+        if !self.dirs.contains(&parent) {
+            return Err(format!("mkdir: direktori induk '{parent}' belum ada"));
+        }
+        self.dirs.insert(resolved.clone());
+        Ok(format!("Direktori dibuat: {resolved}"))
+    }
+
+    pub fn copy_file(&mut self, src: &str, dst: &str) -> Result<String, String> {
+        let src_path = self.resolve_path(src);
+        let mut dst_path = self.resolve_path(dst);
+        let file = self
+            .files
+            .get(&src_path)
+            .cloned()
+            .ok_or_else(|| format!("cp: file sumber tidak ditemukan: {src}"))?;
+        if self.dirs.contains(&dst_path) {
+            let name = src_path.rsplit('/').next().unwrap_or("copy");
+            dst_path = if dst_path == "/" {
+                format!("/{name}")
+            } else {
+                format!("{dst_path}/{name}")
+            };
+        }
+        let parent = parent_dir(&dst_path);
+        if !self.dirs.contains(&parent) {
+            return Err(format!("cp: direktori tujuan tidak ditemukan: {parent}"));
+        }
+        self.files.insert(dst_path.clone(), file);
+        Ok(format!("Disalin: {src_path} -> {dst_path}"))
+    }
+
+    pub fn move_file(&mut self, src: &str, dst: &str) -> Result<String, String> {
+        let msg = self.copy_file(src, dst)?;
+        let src_path = self.resolve_path(src);
+        self.files.remove(&src_path);
+        Ok(msg.replace("Disalin:", "Dipindahkan:"))
+    }
+
+    pub fn remove_file(&mut self, target: &str) -> Result<String, String> {
+        let resolved = self.resolve_path(target);
+        if self.files.remove(&resolved).is_some() {
+            Ok(format!("File dihapus: {resolved}"))
+        } else {
+            Err(format!("rm: file tidak ditemukan: {target}"))
+        }
+    }
+
+    pub fn chmod(&mut self, mode: &str, target: &str) -> Result<String, String> {
+        let resolved = self.resolve_path(target);
+        let Some(f) = self.files.get_mut(&resolved) else {
+            return Err(format!("chmod: file tidak ditemukan: {target}"));
+        };
+        let perms = match mode {
+            "+x" | "755" => "-rwxr-xr-x",
+            "600" => "-rw-------",
+            "644" => "-rw-r--r--",
+            "700" => "-rwx------",
+            "777" => "-rwxrwxrwx",
+            _ => {
+                return Err(format!(
+                    "chmod: mode '{mode}' belum didukung di sandbox (coba +x, 600, 644, 700, 755)"
+                ));
+            }
+        };
+        f.perms = perms.to_string();
+        Ok(format!("Izin {resolved} diubah menjadi {perms} ({mode})"))
+    }
+
+    pub fn find_files(&self, root: &str, needle: &str) -> Vec<String> {
+        let base = self.resolve_path(root);
+        let lower = needle.to_lowercase();
+        let mut out = Vec::new();
+        for path in self.files.keys() {
+            let in_scope = base == "/" || path == &base || path.starts_with(&format!("{base}/"));
+            if in_scope && path.to_lowercase().contains(&lower) {
+                out.push(path.clone());
+            }
+        }
+        out
+    }
+
+    pub fn append_log(&mut self, line: &str) {
+        let _ = self.append_file("/var/log/firewall.log", line);
+    }
+}
+
+fn parent_dir(path: &str) -> String {
+    if path == "/" {
+        return "/".to_string();
+    }
+    match path.rfind('/') {
+        Some(0) | None => "/".to_string(),
+        Some(idx) => path[..idx].to_string(),
     }
 }
 
@@ -210,14 +512,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn resolves_relative_and_parent_paths() {
+    fn resolves_paths_and_supports_write_chmod_find() {
         let mut fs = VirtualFs::new();
-        assert_eq!(fs.cwd(), "/home/student");
-        assert!(fs.ls(None).unwrap().contains(&"README.txt".to_string()));
-        fs.cd("misi").unwrap();
-        assert_eq!(fs.cwd(), "/home/student/misi");
-        assert!(fs.cat("briefing.txt").unwrap().contains("10.10.2.50"));
-        fs.cd("..").unwrap();
-        assert_eq!(fs.cwd(), "/home/student");
+        assert_eq!(fs.resolve_path("../student/./misi"), "/home/student/misi");
+        assert!(fs.make_dir("latihan").is_ok());
+        assert!(fs.write_file("latihan/halo.sh", "echo ok".into()).is_ok());
+        assert!(fs.chmod("+x", "latihan/halo.sh").is_ok());
+        let found = fs.find_files("/home/student", "secret");
+        assert!(found.iter().any(|p| p.ends_with(".secret_note")));
     }
 }

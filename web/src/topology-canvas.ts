@@ -31,8 +31,11 @@ export class TopologyVisualizer {
 
   update(snapshot: NetworkSnapshot): void {
     const posMap = new Map(this.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
+    const sameTopology =
+      this.nodes.length === snapshot.nodes.length &&
+      snapshot.nodes.every((n) => posMap.has(n.id));
     this.nodes = snapshot.nodes.map((n) => {
-      const prev = posMap.get(n.id);
+      const prev = sameTopology ? posMap.get(n.id) : undefined;
       return prev ? { ...n, x: prev.x, y: prev.y } : { ...n };
     });
     this.snapshot = snapshot;
@@ -44,7 +47,7 @@ export class TopologyVisualizer {
       window.setTimeout(() => {
         this.spawnPacket(pkt);
         this.appendPacketLog(pkt);
-      }, index * 240);
+      }, index * 220);
     });
   }
 
@@ -52,7 +55,6 @@ export class TopologyVisualizer {
     if (!this.snapshot) return;
     this.svg.innerHTML = "";
 
-    // Subtle blueprint grid dots
     const defs = document.createElementNS(SVG_NS, "defs");
     const pat = document.createElementNS(SVG_NS, "pattern");
     pat.setAttribute("id", "sp-grid");
@@ -74,9 +76,19 @@ export class TopologyVisualizer {
     bg.setAttribute("fill", "url(#sp-grid)");
     this.svg.appendChild(bg);
 
+    if (this.snapshot.custom_lab_title) {
+      const banner = document.createElementNS(SVG_NS, "text");
+      banner.setAttribute("x", "14");
+      banner.setAttribute("y", "18");
+      banner.setAttribute("fill", "#ffbf00");
+      banner.setAttribute("font-size", "9.5");
+      banner.setAttribute("font-family", "IBM Plex Mono, monospace");
+      banner.textContent = `CUSTOM LAB AKTIF: ${this.snapshot.custom_lab_title}`;
+      this.svg.appendChild(banner);
+    }
+
     const nodeMap = new Map(this.nodes.map((n) => [n.id, n]));
 
-    // Draw edges
     for (const edge of this.snapshot.edges) {
       const a = nodeMap.get(edge.from);
       const b = nodeMap.get(edge.to);
@@ -105,7 +117,6 @@ export class TopologyVisualizer {
       this.svg.appendChild(txt);
     }
 
-    // Draw draggable nodes
     for (const node of this.nodes) {
       const g = document.createElementNS(SVG_NS, "g");
       g.classList.add("topo-node");
@@ -119,17 +130,17 @@ export class TopologyVisualizer {
           : "#ff5206"
         : node.role === "server"
           ? "#38bdf8"
-          : "#f4ebdd";
+          : "#f4f2e6";
 
       const rect = document.createElementNS(SVG_NS, "rect");
-      rect.setAttribute("x", "-54");
+      rect.setAttribute("x", "-56");
       rect.setAttribute("y", "-24");
-      rect.setAttribute("width", "108");
+      rect.setAttribute("width", "112");
       rect.setAttribute("height", "48");
       rect.setAttribute("rx", "6");
-      rect.setAttribute("fill", "#191822");
+      rect.setAttribute("fill", "#17151c");
       rect.setAttribute("stroke", strokeColor);
-      rect.setAttribute("stroke-width", isFw ? "2" : "1.2");
+      rect.setAttribute("stroke-width", isFw ? "2.4" : "1.5");
       g.appendChild(rect);
 
       const title = document.createElementNS(SVG_NS, "text");
@@ -162,9 +173,9 @@ export class TopologyVisualizer {
 
   private spawnPacket(pkt: PacketEvent): void {
     const nodeMap = new Map(this.nodes.map((n) => [n.id, n]));
-    const start = nodeMap.get(pkt.from_node) ?? nodeMap.get("laptop");
-    const fw = nodeMap.get("firewall");
-    const end = nodeMap.get(pkt.to_node) ?? fw;
+    const start = nodeMap.get(pkt.from_node) ?? nodeMap.get("laptop") ?? this.nodes[0];
+    const fw = this.nodes.find((n) => n.role === "firewall") ?? nodeMap.get("firewall");
+    const end = nodeMap.get(pkt.to_node) ?? fw ?? this.nodes[this.nodes.length - 1];
     if (!start || !end) return;
 
     const waypoints: TopologyNode[] =
@@ -199,7 +210,7 @@ export class TopologyVisualizer {
     const step = (now: number) => {
       if (t0 === null) t0 = now;
       const progress = Math.max(0, Math.min(1, (now - t0) / duration));
-      const segments = waypoints.length - 1;
+      const segments = Math.max(1, waypoints.length - 1);
       const scaled = progress * segments;
       const segIdx = Math.max(0, Math.min(segments - 1, Math.floor(scaled)));
       const localT = scaled - segIdx;

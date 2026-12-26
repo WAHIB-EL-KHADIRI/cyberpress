@@ -43,11 +43,22 @@ export interface ServicePort {
   risk_note: string;
 }
 
+export interface CustomLabConfig {
+  title: string;
+  description: string;
+  flag: string;
+  nodes: TopologyNode[];
+  edges: TopologyEdge[];
+  services: ServicePort[];
+}
+
 export interface NetworkSnapshot {
   nodes: TopologyNode[];
   edges: TopologyEdge[];
   services: ServicePort[];
   blue_team_hardened: boolean;
+  egress_mining_blocked: boolean;
+  custom_lab_title: string | null;
 }
 
 export interface QuizQuestion {
@@ -69,6 +80,7 @@ export interface FlagMission {
 export interface LearningModule {
   id: string;
   number: number;
+  tier_num: number;
   tier: string;
   title: string;
   subtitle: string;
@@ -86,6 +98,9 @@ export interface HardwareSlot {
   expected_part: string;
   hint: string;
   installed_part: string | null;
+  pos: [number, number, number];
+  size: [number, number, number];
+  accent_hex: string;
 }
 
 export interface HardwarePart {
@@ -93,12 +108,14 @@ export interface HardwarePart {
   label: string;
   category: string;
   analogy: string;
+  color_hex: string;
 }
 
 export interface HardwareScenario {
   id: string;
   title: string;
   subtitle: string;
+  theme: string;
   flag: string;
   slots: HardwareSlot[];
   parts: HardwarePart[];

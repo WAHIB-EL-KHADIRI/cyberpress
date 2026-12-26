@@ -1,6 +1,7 @@
 import initWasm, { WasmLabSession } from "./wasm-pkg/siberpress_wasm.js";
 import type {
   CommandOutput,
+  CustomLabConfig,
   SimpleFeedback,
   SlotValidationResult,
   UiStateSnapshot
@@ -26,6 +27,10 @@ export class LabBridge {
     return JSON.parse(this.session.exec_command_json(line)) as CommandOutput;
   }
 
+  autocompleteCommands(): string[] {
+    return JSON.parse(this.session.autocomplete_commands_json()) as string[];
+  }
+
   submitFlag(flag: string): SimpleFeedback {
     return JSON.parse(this.session.submit_flag_json(flag)) as SimpleFeedback;
   }
@@ -42,6 +47,14 @@ export class LabBridge {
     return JSON.parse(
       this.session.install_hardware_part_json(scenarioId, slotId, partId)
     ) as SlotValidationResult;
+  }
+
+  applyCustomLab(cfg: CustomLabConfig): SimpleFeedback {
+    return JSON.parse(this.session.apply_custom_lab_json(JSON.stringify(cfg))) as SimpleFeedback;
+  }
+
+  clearCustomLab(): void {
+    this.session.clear_custom_lab();
   }
 
   resetLab(): void {

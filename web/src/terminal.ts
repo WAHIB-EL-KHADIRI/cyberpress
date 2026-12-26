@@ -4,33 +4,6 @@ import "@xterm/xterm/css/xterm.css";
 
 import type { CommandOutput } from "./types";
 
-const AUTOCOMPLETE_COMMANDS = [
-  "help",
-  "ls",
-  "cd",
-  "pwd",
-  "cat README.txt",
-  "cat misi/briefing.txt",
-  "cat /proc/cpuinfo",
-  "cat /proc/meminfo",
-  "cat /var/log/firewall.log",
-  "nslookup lab.siberpress.id",
-  "ping 10.10.2.50",
-  "scan 10.10.2.50",
-  "nc 10.10.2.50 22",
-  "nc 10.10.2.50 2220",
-  "curl http://104.21.40.10",
-  "curl http://lab.siberpress.id",
-  "curl http://10.10.2.50:80",
-  "ss",
-  "ufw status",
-  "ufw allow 80/tcp",
-  "ufw deny 23/tcp",
-  "submit FLAG{",
-  "reset",
-  "clear"
-];
-
 export class LabTerminal {
   private term: Terminal;
   private fitAddon: FitAddon;
@@ -38,9 +11,15 @@ export class LabTerminal {
   private history: string[] = [];
   private historyIdx = -1;
   private cwd = "/home/student";
+  private autocomplete: string[];
   private onExecute: (line: string) => CommandOutput;
 
-  constructor(container: HTMLElement, onExecute: (line: string) => CommandOutput) {
+  constructor(
+    container: HTMLElement,
+    autocomplete: string[],
+    onExecute: (line: string) => CommandOutput
+  ) {
+    this.autocomplete = autocomplete;
     this.onExecute = onExecute;
     this.term = new Terminal({
       cursorBlink: true,
@@ -65,8 +44,12 @@ export class LabTerminal {
 
     window.addEventListener("resize", () => this.fit());
 
-    this.term.writeln("\x1b[1;34mSiberPress Virtual Shell v0.1\x1b[0m — Rust WASM Sandbox (0 byte dikirim ke luar)");
-    this.term.writeln("Ketik \x1b[33mhelp\x1b[0m untuk melihat perintah, atau tekan \x1b[33mTab\x1b[0m untuk autocomplete.\r\n");
+    this.term.writeln(
+      "\x1b[1;34mSiberPress Virtual Shell v1.0\x1b[0m — Rust WASM Sandbox (21 Modul · 0 Limit · 0 Byte ke Luar)"
+    );
+    this.term.writeln(
+      "Ketik \x1b[33mhelp\x1b[0m untuk daftar perintah, tekan \x1b[33mTab\x1b[0m untuk autocomplete, atau klik chip eksperimen di kiri.\r\n"
+    );
     this.prompt();
 
     this.term.onData((data) => this.handleInput(data));
@@ -76,7 +59,7 @@ export class LabTerminal {
     try {
       this.fitAddon.fit();
     } catch {
-      // Ignore fit calls while container is hidden in mobile tab mode
+      // Ignore fit calls when terminal pane is hidden
     }
   }
 
@@ -85,6 +68,7 @@ export class LabTerminal {
     this.buffer = cmd;
     this.term.write(cmd);
     this.commitLine();
+    this.term.focus();
   }
 
   private prompt(): void {
@@ -93,13 +77,11 @@ export class LabTerminal {
   }
 
   private handleInput(data: string): void {
-    // Enter
     if (data === "\r") {
       this.commitLine();
       return;
     }
 
-    // Backspace
     if (data === "\u007f") {
       if (this.buffer.length > 0) {
         this.buffer = this.buffer.slice(0, -1);
@@ -108,7 +90,6 @@ export class LabTerminal {
       return;
     }
 
-    // Ctrl+L clear
     if (data === "\u000c") {
       this.term.clear();
       this.prompt();
@@ -116,11 +97,10 @@ export class LabTerminal {
       return;
     }
 
-    // Tab autocomplete
     if (data === "\t") {
       const lower = this.buffer.toLowerCase();
       if (!lower) return;
-      const match = AUTOCOMPLETE_COMMANDS.find((c) => c.toLowerCase().startsWith(lower));
+      const match = this.autocomplete.find((c) => c.toLowerCase().startsWith(lower));
       if (match) {
         this.clearCurrentInput();
         this.buffer = match;
@@ -129,7 +109,6 @@ export class LabTerminal {
       return;
     }
 
-    // Arrow Up (history)
     if (data === "\x1b[A") {
       if (this.history.length === 0) return;
       if (this.historyIdx < this.history.length - 1) {
@@ -142,7 +121,6 @@ export class LabTerminal {
       return;
     }
 
-    // Arrow Down (history)
     if (data === "\x1b[B") {
       if (this.historyIdx <= 0) {
         this.historyIdx = -1;
@@ -158,7 +136,6 @@ export class LabTerminal {
       return;
     }
 
-    // Printable chars / paste
     if (data >= " " && !data.startsWith("\x1b")) {
       const clean = data.replace(/[\r\n]/g, "");
       this.buffer += clean;
@@ -197,6 +174,7 @@ export class LabTerminal {
 function colorizeOutput(text: string): string {
   return text
     .replace(/FLAG\{[^}]+\}/g, (m) => `\x1b[1;32m${m}\x1b[0m`)
-    .replace(/FILTERED\/BLOCKED|Error 1003|BLOCKED/g, (m) => `\x1b[1;31m${m}\x1b[0m`)
-    .replace(/OPEN \[ALERT\]|IDS WARNING|BERBAHAYA/g, (m) => `\x1b[1;33m${m}\x1b[0m`);
+    .replace(/FILTERED\/BLOCKED|Error 1003|BLOCKED|ROGUE MINER!|error\[E0382\]/g, (m) => `\x1b[1;31m${m}\x1b[0m`)
+    .replace(/OPEN \[ALERT\]|IDS WARNING|BERBAHAYA|WARN|RED TEAM TEMUAN #\d/g, (m) => `\x1b[1;33m${m}\x1b[0m`)
+    .replace(/\[BLUE TEAM[^\]]*\]|\[OK\]|\[AMAN \/ PATCHED\]/g, (m) => `\x1b[1;32m${m}\x1b[0m`);
 }

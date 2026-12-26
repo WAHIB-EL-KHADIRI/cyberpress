@@ -1,45 +1,24 @@
-# SiberPress (MVP v0.1)
+# SiberPress v1.0 (Private Study Edition)
 
-**Platform Belajar IT, Hardware, Jaringan, Linux, Rust & Cybersecurity — Gratis Tanpa Limit, Berbasis Rust → WebAssembly (`WASM`) dengan Gaya Editorial Tenang.**
+Platform web belajar **IT, Hardware 3D, Jaringan, Linux, Rust, WebAssembly, & Cybersecurity** berbahasa Indonesia — **100% gratis tanpa limit jam harian**, berestetika editorial (*Newsreader* Roman + *Italic* & *IBM Plex Mono*), dengan seluruh otak simulasi berjalan di **Rust -> WebAssembly (`WASM`)** di browser.
 
-> **Legal & Etika:** Seluruh praktik jaringan, pemindaian port, dan konfigurasi firewall di SiberPress berjalan **100% secara lokal & terisolasi di dalam simulator Rust WebAssembly di browser** (tidak mengirim paket ke server nyata pihak ketiga).
+## Fitur Utama v1.0
+- **Kurikulum Penuh 21 Modul (`Modul 0` s.d. `Modul 20` dalam 6 Tingkat)** + **Peta Skill Tree** & Peringkat XP.
+- **Otak Simulasi 100% Pure Rust -> WASM (`crates/siberpress-sim` + `crates/siberpress-wasm`, `unsafe_code = "forbid"`):**
+  - Virtual Linux Shell (`ls -la`, `cd`, `cat`, `mkdir`, `touch`, `cp`, `mv`, `rm`, `chmod`, `find`, `grep`, `ps`, `kill`, `sudo -l`, pipe `|`, redirect `>`/`>>`, `&&`)
+  - Simulated Virtual Network (`nslookup`, `dig`, `ping`, `scan`/`nmap`, `nc`, `curl -v`, `ws`, `tcpdump`, `ss`, `ufw` ingress & anti-crypto-mining egress)
+  - Dev, Rust, SQL & Security Labs (`inspect`, `git`, `python3`, `cargo`, `wasm-pack`, `sql`, `hash sha256/argon2`, `base64`, `sqli-test`, `xss-test`, `idor-test`, `patch`, `docker-audit`, `firecracker`, `local-runner`, `deploy-check`)
+- **Lab 3D Interaktif Multi-Alat (`Three.js` WebGL):**
+  1. Rakit PC Desktop (Ryzen 7 + DDR5 + GPU + PSU)
+  2. Rakit Jaringan Kantor (ISP Fiber -> Router -> Firewall -> Switch)
+  3. Server Rack Data Center 4U (UPS + NAS + Server 1U Rust + Patch Panel)
+  4. Lab Forensik Disk & USB (Evidence SSD + Hardware Write-Blocker + Imaging Dock)
+- **Visualisasi Topologi 2D Interaktif** (*drag-and-drop* + animasi paket **Hijau / Merah / Kuning** real-time) + **`xterm.js`**.
+- **Custom Lab Builder:** Rancang topologi, aturan port, & flag sendiri lalu jalankan langsung di Rust WASM atau ekspor/impor JSON.
+- **Auto-Save (`localStorage`) + Ekspor/Impor JSON + Dark/Paper Mode + Split View Responsif**.
 
----
-
-## Arsitektur MVP v0.1
-
-```mermaid
-flowchart LR
-    Browser["Editorial Split-View UI (TypeScript + xterm.js + 2D Packet Visualizer + Hardware Lab)"]
-    Wasm["siberpress-wasm (wasm-bindgen ES Module)"]
-    Sim["siberpress-sim (Pure Rust, 0 unsafe)"]
-    FS["Virtual Linux FS"]
-    Net["Simulated TCP/UDP Network & Firewall"]
-    HW["3D/Slot Hardware Assembly Validator"]
-    Curr["Curriculum Engine (Modul 0, 1, 2 + Red/Blue Flags)"]
-
-    Browser <-->|"Zero-server local calls"| Wasm
-    Wasm --> Sim
-    Sim --> FS & Net & HW & Curr
-```
-
-## Fitur MVP v0.1
-- **Otak Simulasi 100% Rust → WASM (`crates/siberpress-sim` + `crates/siberpress-wasm`):**
-  - Virtual Linux Shell (`help`, `ls`, `cd`, `pwd`, `cat`, `ping`, `nslookup`, `scan`, `nc`, `curl`, `ss`, `ufw`, `hint`, `submit`, `reset`)
-  - **Simulated Virtual Network** dengan paket **TCP/UDP**, port (`22`, `53`, `80`, `443`, `2220`, `23`), dan aturan Firewall (*Allow / Block / Log*)
-  - **Hardware Assembly Rule Validator** (validasi perakitan CPU/RAM/SSD & topologi Router/Switch)
-- **Tampilan Editorial Split View (`web/`):**
-  - Terinspirasi estetika editorial *warm archival paper* (`#f6f4ea`) × panel lab obsidian (`#0f0d0a`) dengan tipografi `Newsreader` (*Roman + Italic*) dan `IBM Plex Mono` / `Roboto Mono`
-  - **Animasi Paket Jaringan 2D Real-Time** (Hijau = lolos, Merah = diblokir firewall, Kuning = tercatat log IDS) + drag-and-drop node
-  - **Terminal Interaktif `xterm.js`** dengan riwayat perintah & `Tab` autocomplete
-  - **3 Modul Interaktif Awal:** Modul 0 (Komputer, Memori & Hardware Slot Lab), Modul 1 (Review DNS, IP & Shared IP), Modul 2 (Port, TCP/UDP & Firewall — **Red Team + Blue Team**)
-  - Kuis cek paham otomatis, *Progressive Hints* bertingkat, Gamifikasi XP, Reset Lab 1-Klik, Dark/Light Mode, & Ekspor/Impor Progres JSON
-
-## Cloud Build & Verifikasi (GitHub Actions)
-Seluruh pengecekan (`rustfmt`, `clippy -D warnings`, `cargo test`, `wasm-pack build --target web`, dan `vite build`) berjalan otomatis di GitHub Actions dan menghasilkan bundel statis `siberpress-web-dist` yang siap di-deploy ke **Cloudflare Pages** (langsung dari repo Private ini).
-
-## Peta Jalan Kurikulum (Modul 0 – 20)
-- **v0.1 (Saat ini):** Rust WASM Virtual Shell + Simulated Network + 2D Packet Visualizer + Hardware Validator + Modul 0–2
-- **v0.3:** Lab 3D Interaktif (`Three.js` + model low-poly `.glb` PC, Router, Server Rack) & Modul 3–11
-- **v0.5:** Backend Rust (`Axum` + `sqlx` SQLite/PostgreSQL + Argon2 Auth + Dynamic Flag)
-- **v1.0:** Custom Lab Builder, Local Lab Runner (CLI Rust), Hardened Docker/Firecracker concepts & Modul 16–20
+## Verifikasi CI (100% di Cloud GitHub Actions)
+- `cargo fmt --all -- --check`
+- `cargo clippy --workspace --all-targets -- -D warnings`
+- `cargo test -p siberpress-sim --verbose` (memverifikasi seluruh 21 modul & 26 flag!)
+- `wasm-pack build --target web --release` + `tsc --noEmit` + `vite build`
