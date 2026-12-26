@@ -323,7 +323,9 @@ impl VirtualFs {
                     name.to_string()
                 });
             }
-            return Err(format!("ls: tidak dapat mengakses '{dir}': tidak ditemukan"));
+            return Err(format!(
+                "ls: tidak dapat mengakses '{dir}': tidak ditemukan"
+            ));
         }
 
         let prefix = if dir == "/" {
@@ -391,7 +393,8 @@ impl VirtualFs {
             .get(&resolved)
             .map(|f| f.perms.clone())
             .unwrap_or_else(|| "-rw-r--r--".to_string());
-        self.files.insert(resolved.clone(), VFile { content, perms });
+        self.files
+            .insert(resolved.clone(), VFile { content, perms });
         Ok(resolved)
     }
 

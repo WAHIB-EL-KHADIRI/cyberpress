@@ -213,8 +213,9 @@ impl VirtualNetwork {
                 port: 2220,
                 protocol: Protocol::Tcp,
                 service: "ssh-alt".into(),
-                banner: "SSH-2.0-SiberPress_Lab — Akses lab legal berhasil! FLAG{PORT_2220_TCP_TERBUKA}"
-                    .into(),
+                banner:
+                    "SSH-2.0-SiberPress_Lab — Akses lab legal berhasil! FLAG{PORT_2220_TCP_TERBUKA}"
+                        .into(),
                 firewall: FirewallAction::Allow,
                 risk_note: "Port SSH alternatif untuk eksperimen koneksi TCP.".into(),
             },

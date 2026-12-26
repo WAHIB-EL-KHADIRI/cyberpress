@@ -225,36 +225,96 @@ mod tests {
         }
 
         // Verify key walkthroughs across all 6 tiers!
-        assert!(s.exec_command("cat /proc/cpuinfo").stdout.contains("FLAG{CPU_RAM_STACK_HEAP}"));
-        assert!(s.exec_command("curl http://lab.siberpress.id").stdout.contains("FLAG{DNS_HOST_HEADER_PAHAM}"));
-        assert!(s.exec_command("nc 10.10.2.50 2220").stdout.contains("FLAG{PORT_2220_TCP_TERBUKA}"));
+        assert!(
+            s.exec_command("cat /proc/cpuinfo")
+                .stdout
+                .contains("FLAG{CPU_RAM_STACK_HEAP}")
+        );
+        assert!(
+            s.exec_command("curl http://lab.siberpress.id")
+                .stdout
+                .contains("FLAG{DNS_HOST_HEADER_PAHAM}")
+        );
+        assert!(
+            s.exec_command("nc 10.10.2.50 2220")
+                .stdout
+                .contains("FLAG{PORT_2220_TCP_TERBUKA}")
+        );
         assert!(
             s.exec_command("ufw deny 23/tcp && ufw allow 80/tcp && curl http://srv-app.local")
                 .stdout
                 .contains("FLAG{BLUE_TEAM_FIREWALL_AMAN}")
         );
-        assert!(s.exec_command("ws connect ws://srv-app.local:8080/live").stdout.contains("FLAG{HTTP_TLS_WEBSOCKET_LIVE}"));
-        assert!(s.exec_command("inspect devtools wasm").stdout.contains("FLAG{DEVTOOLS_INSPECTOR_PRO}"));
+        assert!(
+            s.exec_command("ws connect ws://srv-app.local:8080/live")
+                .stdout
+                .contains("FLAG{HTTP_TLS_WEBSOCKET_LIVE}")
+        );
+        assert!(
+            s.exec_command("inspect devtools wasm")
+                .stdout
+                .contains("FLAG{DEVTOOLS_INSPECTOR_PRO}")
+        );
         assert!(
             s.exec_command("cat /home/student/.secret_note | grep FLAG")
                 .stdout
                 .contains("FLAG{LINUX_SHELL_PIPE_MASTER}")
         );
-        assert!(s.exec_command("tcpdump -i eth0").stdout.contains("FLAG{PACKET_ANALYSIS_WIRESHARK}"));
+        assert!(
+            s.exec_command("tcpdump -i eth0")
+                .stdout
+                .contains("FLAG{PACKET_ANALYSIS_WIRESHARK}")
+        );
         assert!(
             s.exec_command("git checkout -b feat/m7 && git add . && git commit -m \"ci\"")
                 .stdout
                 .contains("FLAG{GIT_BRANCH_CI_PRO}")
         );
-        assert!(s.exec_command("python3 scripts/audit.py").stdout.contains("FLAG{PYTHON_LOG_AUTOMATION}"));
-        assert!(s.exec_command("inspect frontend split-view").stdout.contains("FLAG{FRONTEND_SPLITVIEW_JSON}"));
-        assert!(s.exec_command("ws ping").stdout.contains("FLAG{XTERM_TOPOLOGY_REALTIME}"));
-        assert!(s.exec_command("cargo test").stdout.contains("FLAG{RUST_CARGO_BASICS_PASS}"));
-        assert!(s.exec_command("cargo check --fix-borrow").stdout.contains("FLAG{RUST_OWNERSHIP_TOKIO_MASTER}"));
-        assert!(s.exec_command("wasm-pack build --target web").stdout.contains("FLAG{RUST_WASM_ZERO_SERVER_COST}"));
-        assert!(s.exec_command("sql EXPLAIN PREPARED").stdout.contains("FLAG{AXUM_SQLX_ARGON2_BACKEND}"));
-        assert!(s.exec_command("hash sha256 siberpress").stdout.contains("FLAG{KRIPTO_SHA256_RECON_LEGAL}"));
-        assert!(s.exec_command("sqli-test && xss-test").stdout.contains("FLAG{OWASP_RED_TEAM_AUDIT}"));
+        assert!(
+            s.exec_command("python3 scripts/audit.py")
+                .stdout
+                .contains("FLAG{PYTHON_LOG_AUTOMATION}")
+        );
+        assert!(
+            s.exec_command("inspect frontend split-view")
+                .stdout
+                .contains("FLAG{FRONTEND_SPLITVIEW_JSON}")
+        );
+        assert!(
+            s.exec_command("ws ping")
+                .stdout
+                .contains("FLAG{XTERM_TOPOLOGY_REALTIME}")
+        );
+        assert!(
+            s.exec_command("cargo test")
+                .stdout
+                .contains("FLAG{RUST_CARGO_BASICS_PASS}")
+        );
+        assert!(
+            s.exec_command("cargo check --fix-borrow")
+                .stdout
+                .contains("FLAG{RUST_OWNERSHIP_TOKIO_MASTER}")
+        );
+        assert!(
+            s.exec_command("wasm-pack build --target web")
+                .stdout
+                .contains("FLAG{RUST_WASM_ZERO_SERVER_COST}")
+        );
+        assert!(
+            s.exec_command("sql EXPLAIN PREPARED")
+                .stdout
+                .contains("FLAG{AXUM_SQLX_ARGON2_BACKEND}")
+        );
+        assert!(
+            s.exec_command("hash sha256 siberpress")
+                .stdout
+                .contains("FLAG{KRIPTO_SHA256_RECON_LEGAL}")
+        );
+        assert!(
+            s.exec_command("sqli-test && xss-test")
+                .stdout
+                .contains("FLAG{OWASP_RED_TEAM_AUDIT}")
+        );
         assert!(
             s.exec_command("patch sqli && patch xss && patch idor")
                 .stdout
@@ -265,7 +325,11 @@ mod tests {
                 .stdout
                 .contains("FLAG{LINUX_DOCKER_HARDENED}")
         );
-        assert!(s.exec_command("local-runner check").stdout.contains("FLAG{CUSTOM_LAB_LOCAL_RUNNER}"));
+        assert!(
+            s.exec_command("local-runner check")
+                .stdout
+                .contains("FLAG{CUSTOM_LAB_LOCAL_RUNNER}")
+        );
         assert!(
             s.exec_command("deploy-check tls && deploy-check backup && deploy-check hints")
                 .stdout

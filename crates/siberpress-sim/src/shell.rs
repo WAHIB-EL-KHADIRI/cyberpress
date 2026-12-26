@@ -5,7 +5,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::LabSession;
-use crate::labs::{handle_cargo, handle_crypto, handle_git, handle_owasp, handle_sql, handle_wasm_pack};
+use crate::labs::{
+    handle_cargo, handle_crypto, handle_git, handle_owasp, handle_sql, handle_wasm_pack,
+};
 use crate::network::{FirewallAction, PacketEvent, PacketStatus, Protocol};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -559,9 +561,15 @@ fn handle_scan(session: &mut LabSession, args: &[&str], packets: &mut Vec<Packet
     let target = args.last().copied().unwrap_or(default_target.as_str());
     let allowed_target = target == "10.10.2.50"
         || target == "srv-app.local"
-        || session.network.nodes.iter().any(|n| n.ip == target || n.label == target);
+        || session
+            .network
+            .nodes
+            .iter()
+            .any(|n| n.ip == target || n.label == target);
     if !allowed_target {
-        return format!("Target '{target}' di luar jangkauan lab legal. Gunakan `scan {default_target}`.");
+        return format!(
+            "Target '{target}' di luar jangkauan lab legal. Gunakan `scan {default_target}`."
+        );
     }
 
     let mut lines = vec![
@@ -600,12 +608,17 @@ fn handle_scan(session: &mut LabSession, args: &[&str], packets: &mut Vec<Packet
 
 fn handle_nc(session: &mut LabSession, args: &[&str], packets: &mut Vec<PacketEvent>) -> String {
     if args.len() < 2 {
-        return "Penggunaan: nc <ip> <port> (contoh: nc 10.10.2.50 22 atau nc 10.10.2.50 2220)".into();
+        return "Penggunaan: nc <ip> <port> (contoh: nc 10.10.2.50 22 atau nc 10.10.2.50 2220)"
+            .into();
     }
     let target = args[0];
     let ok_target = target == "10.10.2.50"
         || target == "srv-app.local"
-        || session.network.nodes.iter().any(|n| n.ip == target || n.label == target);
+        || session
+            .network
+            .nodes
+            .iter()
+            .any(|n| n.ip == target || n.label == target);
     if !ok_target {
         return format!("Target '{target}' di luar lab. Coba `nc 10.10.2.50 2220`.");
     }
@@ -614,9 +627,13 @@ fn handle_nc(session: &mut LabSession, args: &[&str], packets: &mut Vec<PacketEv
     };
     let (status, msg, ev) = session.network.probe_port(port);
     if status == PacketStatus::Blocked {
-        session.fs.append_log(&format!("[UFW BLOCK] TCP ke {target}:{port} ditolak."));
+        session
+            .fs
+            .append_log(&format!("[UFW BLOCK] TCP ke {target}:{port} ditolak."));
     } else if status == PacketStatus::Logged {
-        session.fs.append_log(&format!("[IDS WARN] Koneksi plaintext ke port {port} terdeteksi!"));
+        session.fs.append_log(&format!(
+            "[IDS WARN] Koneksi plaintext ke port {port} terdeteksi!"
+        ));
     }
     packets.push(ev);
     msg
@@ -695,7 +712,8 @@ fn handle_curl(session: &LabSession, args: &[&str], packets: &mut Vec<PacketEven
         };
         let (status, msg, ev) = session.network.probe_port(port);
         packets.push(ev);
-        if port == 80 && status == PacketStatus::Allowed && session.network.is_blue_team_hardened() {
+        if port == 80 && status == PacketStatus::Allowed && session.network.is_blue_team_hardened()
+        {
             return format!(
                 "{msg}\n\n\
                  [BLUE TEAM VERIFIED] Port 80/tcp aktif & Telnet 23/tcp berhasil ditutup!\n\
@@ -787,14 +805,20 @@ fn handle_ufw(session: &mut LabSession, args: &[&str]) -> String {
         }
         "allow" | "deny" => {
             let is_deny = args[0] == "deny";
-            if is_deny && args.get(1) == Some(&"out") && args.get(2).is_some_and(|s| s.starts_with("3333")) {
+            if is_deny
+                && args.get(1) == Some(&"out")
+                && args.get(2).is_some_and(|s| s.starts_with("3333"))
+            {
                 session.network.egress_mining_blocked = true;
-                let mut msg = "Aturan Egress UFW aktif: blokir trafik keluar ke pool crypto-mining 3333/tcp!".to_string();
+                let mut msg =
+                    "Aturan Egress UFW aktif: blokir trafik keluar ke pool crypto-mining 3333/tcp!"
+                        .to_string();
                 maybe_award_modul18(session, &mut msg);
                 return msg;
             }
             let Some(spec) = args.get(1) else {
-                return "Penggunaan: ufw allow 80/tcp | ufw deny 23/tcp | ufw deny out 3333/tcp".into();
+                return "Penggunaan: ufw allow 80/tcp | ufw deny 23/tcp | ufw deny out 3333/tcp"
+                    .into();
             };
             let port_part = spec.split('/').next().unwrap_or("");
             let Ok(port) = port_part.parse::<u16>() else {
@@ -818,7 +842,8 @@ fn handle_ufw(session: &mut LabSession, args: &[&str]) -> String {
                 Err(e) => e,
             }
         }
-        _ => "Penggunaan: ufw status | ufw allow 80/tcp | ufw deny 23/tcp | ufw deny out 3333/tcp".into(),
+        _ => "Penggunaan: ufw status | ufw allow 80/tcp | ufw deny 23/tcp | ufw deny out 3333/tcp"
+            .into(),
     }
 }
 
@@ -886,7 +911,10 @@ fn handle_ps(session: &LabSession) -> String {
         "412   www-data 1.2   /usr/local/bin/siberpress-axum".to_string(),
     ];
     if session.labs.ops.miner_pid_alive {
-        lines.push("1337  nobody  98.4   /tmp/.xmrig-sim --pool stratum+tcp://evil:3333  [ROGUE MINER!]".into());
+        lines.push(
+            "1337  nobody  98.4   /tmp/.xmrig-sim --pool stratum+tcp://evil:3333  [ROGUE MINER!]"
+                .into(),
+        );
     }
     lines.join("\n")
 }

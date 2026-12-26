@@ -22,7 +22,10 @@ impl Default for GitState {
             branch: "main".into(),
             branches: vec!["main".into()],
             staged: Vec::new(),
-            commits: vec![("a1b2c3d".into(), "chore: initial SiberPress scaffold".into())],
+            commits: vec![(
+                "a1b2c3d".into(),
+                "chore: initial SiberPress scaffold".into(),
+            )],
         }
     }
 }
@@ -406,7 +409,10 @@ pub fn handle_cargo(args: &[&str]) -> String {
         "clippy" => "    Checking siberpress-demo v0.1.0\n\
                      Finished `dev` profile: 0 Clippy warnings, unsafe_code = \"forbid\"!"
             .into(),
-        _ => "Perintah Cargo Lab: cargo test | cargo check | cargo check --fix-borrow | cargo clippy".into(),
+        _ => {
+            "Perintah Cargo Lab: cargo test | cargo check | cargo check --fix-borrow | cargo clippy"
+                .into()
+        }
     }
 }
 
@@ -624,7 +630,9 @@ pub fn handle_crypto(cmd: &str, args: &[&str]) -> String {
                 _ => "Penggunaan: base64 encode <teks> | base64 decode <base64>".into(),
             }
         }
-        _ => "Gunakan: hash sha256 <teks> | hash argon2 <pass> | base64 encode/decode <teks>".into(),
+        _ => {
+            "Gunakan: hash sha256 <teks> | hash argon2 <pass> | base64 encode/decode <teks>".into()
+        }
     }
 }
 

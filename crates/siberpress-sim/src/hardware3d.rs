@@ -283,8 +283,9 @@ impl HardwareLabEngine {
                     id: "slot-ups".into(),
                     label: "Unit 1U (Bawah): UPS Battery 2000VA".into(),
                     expected_part: "rack-ups".into(),
-                    hint: "Baterai paling berat wajib di dasar rak agar rak stabil & anti mati lampu."
-                        .into(),
+                    hint:
+                        "Baterai paling berat wajib di dasar rak agar rak stabil & anti mati lampu."
+                            .into(),
                     installed_part: None,
                     pos: [0.0, -0.95, 0.0],
                     size: [1.85, 0.56, 1.12],
@@ -401,7 +402,8 @@ impl HardwareLabEngine {
                     id: "forensic-pc".into(),
                     label: "Air-Gapped Console".into(),
                     category: "Analisis".into(),
-                    analogy: "Ruang bedah steril tanpa koneksi internet untuk analisis aman.".into(),
+                    analogy: "Ruang bedah steril tanpa koneksi internet untuk analisis aman."
+                        .into(),
                     color_hex: "#16a34a".into(),
                 },
             ],
