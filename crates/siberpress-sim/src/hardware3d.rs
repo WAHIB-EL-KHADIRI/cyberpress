@@ -221,6 +221,7 @@ impl HardwareLabEngine {
         }
 
         slot.installed_part = Some(part_id.to_string());
+        let slot_label = slot.label.clone();
         let completed = scenario
             .slots
             .iter()
@@ -234,10 +235,7 @@ impl HardwareLabEngine {
                     scenario.flag
                 )
             } else {
-                format!(
-                    "Pas! Komponen '{part_id}' terpasang rapi di '{}'.",
-                    slot.label
-                )
+                format!("Pas! Komponen '{part_id}' terpasang rapi di '{slot_label}'.")
             },
             scenario_completed: completed,
             unlocked_flag: if completed {
