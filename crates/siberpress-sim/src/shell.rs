@@ -147,7 +147,9 @@ Perintah Virtual Shell SiberPress (Rust WASM):
                         label: "NXDOMAIN".into(),
                         detail: format!("Domain '{host}' tidak terdaftar di lab."),
                     });
-                    format!("** server can't find {host}: NXDOMAIN (coba: lab.siberpress.id atau srv-app.local)")
+                    format!(
+                        "** server can't find {host}: NXDOMAIN (coba: lab.siberpress.id atau srv-app.local)"
+                    )
                 }
             }
         }
@@ -176,7 +178,9 @@ Perintah Virtual Shell SiberPress (Rust WASM):
                      --- 2 packets transmitted, 2 received, 0% packet loss ---"
                 )
             } else {
-                format!("ping: host '{host}' tidak dikenal di jaringan lab (coba `ping 10.10.2.50`).")
+                format!(
+                    "ping: host '{host}' tidak dikenal di jaringan lab (coba `ping 10.10.2.50`)."
+                )
             }
         }
 
@@ -283,7 +287,10 @@ Perintah Virtual Shell SiberPress (Rust WASM):
                 };
                 let (status, msg, ev) = session.network.probe_port(port);
                 packets.push(ev);
-                if port == 80 && status == PacketStatus::Allowed && session.network.is_blue_team_hardened() {
+                if port == 80
+                    && status == PacketStatus::Allowed
+                    && session.network.is_blue_team_hardened()
+                {
                     format!(
                         "{msg}\n\n\
                          [BLUE TEAM VERIFIED] Port 80/tcp aktif & Telnet 23/tcp berhasil ditutup!\n\
@@ -379,11 +386,7 @@ fn handle_ufw(session: &mut LabSession, args: &[&str]) -> String {
     }
 }
 
-fn parse_ufw_rule(
-    session: &mut LabSession,
-    spec: Option<&str>,
-    action: FirewallAction,
-) -> String {
+fn parse_ufw_rule(session: &mut LabSession, spec: Option<&str>, action: FirewallAction) -> String {
     let Some(raw) = spec else {
         return "Sebutkan portnya, contoh: `ufw allow 80/tcp` atau `ufw deny 23/tcp`.".to_string();
     };

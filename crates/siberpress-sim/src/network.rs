@@ -223,8 +223,9 @@ impl VirtualNetwork {
                 port: 2220,
                 protocol: Protocol::Tcp,
                 service: "ssh-alt".into(),
-                banner: "SSH-2.0-SiberPress_Lab — Akses lab legal berhasil! FLAG{PORT_2220_TCP_TERBUKA}"
-                    .into(),
+                banner:
+                    "SSH-2.0-SiberPress_Lab — Akses lab legal berhasil! FLAG{PORT_2220_TCP_TERBUKA}"
+                        .into(),
                 firewall: FirewallAction::Allow,
                 risk_note: "Port SSH alternatif untuk eksperimen koneksi TCP.".into(),
             },
@@ -260,7 +261,11 @@ impl VirtualNetwork {
         }
     }
 
-    pub fn set_firewall_rule(&mut self, port: u16, action: FirewallAction) -> Result<String, String> {
+    pub fn set_firewall_rule(
+        &mut self,
+        port: u16,
+        action: FirewallAction,
+    ) -> Result<String, String> {
         let Some(svc) = self.services.get_mut(&port) else {
             return Err(format!(
                 "Port {port} tidak terdaftar di srv-app.local. Cek `ufw status`."

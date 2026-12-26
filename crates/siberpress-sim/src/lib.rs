@@ -93,7 +93,10 @@ impl LabSession {
                     }
                     return (
                         true,
-                        format!("Flag '{}' sudah pernah kamu selesaikan sebelumnya!", mission.title),
+                        format!(
+                            "Flag '{}' sudah pernah kamu selesaikan sebelumnya!",
+                            mission.title
+                        ),
                         0,
                     );
                 }
@@ -113,7 +116,11 @@ impl LabSession {
                         100,
                     );
                 }
-                return (true, format!("Flag '{}' sudah tercatat selesai.", sc.title), 0);
+                return (
+                    true,
+                    format!("Flag '{}' sudah tercatat selesai.", sc.title),
+                    0,
+                );
             }
         }
 

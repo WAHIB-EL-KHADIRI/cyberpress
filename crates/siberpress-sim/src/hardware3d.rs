@@ -234,7 +234,10 @@ impl HardwareLabEngine {
                     scenario.flag
                 )
             } else {
-                format!("Pas! Komponen '{part_id}' terpasang rapi di '{}'.", slot.label)
+                format!(
+                    "Pas! Komponen '{part_id}' terpasang rapi di '{}'.",
+                    slot.label
+                )
             },
             scenario_completed: completed,
             unlocked_flag: if completed {
@@ -266,6 +269,9 @@ mod tests {
         let done = engine.install_part("pc-desktop", "atx-power", "psu");
         assert!(done.ok);
         assert!(done.scenario_completed);
-        assert_eq!(done.unlocked_flag.as_deref(), Some("FLAG{HARDWARE_PC_MENYALA}"));
+        assert_eq!(
+            done.unlocked_flag.as_deref(),
+            Some("FLAG{HARDWARE_PC_MENYALA}")
+        );
     }
 }
