@@ -59,7 +59,9 @@ export function renderProfileView(
   }
 
   const axisLabels =
-    lang === "en"
+    lang === "fr"
+      ? ["Fondations & DNS", "Linux & Python", "Frontend & 3D", "Rust & WASM", "Cyber & SOC", "IA & Systèmes"]
+      : lang === "en"
       ? ["Foundations & DNS", "Linux & Python", "Frontend & 3D", "Rust & WASM", "Cyber & SOC", "AI & Systems"]
       : ["Fondasi & DNS", "Linux & Python", "Frontend & 3D", "Rust & WASM", "Cyber & SOC", "AI & Arsitektur"];
   const tierPcts: number[] = [];
@@ -101,7 +103,7 @@ export function renderProfileView(
     )
     .join("");
 
-  const todayDisplay = new Date().toLocaleDateString(lang === "en" ? "en-US" : "id-ID", {
+  const todayDisplay = new Date().toLocaleDateString(lang === "id" ? "id-ID" : lang === "fr" ? "fr-FR" : "en-US", {
     day: "numeric",
     month: "long",
     year: "numeric"
@@ -179,7 +181,7 @@ export function renderProfileView(
       <section class="cert-card">
         <div class="cert-border">
           <div class="cert-kicker">CYBERPRESS OPEN-SOURCE ACADEMY · RUST WASM v4.2 EDITION</div>
-          <h2 class="cert-title">${lang === "en" ? "Certificate of <em>Completion</em>" : "Sertifikat <em>Penyelesaian</em>"}</h2>
+          <h2 class="cert-title">${t("Certificate of <em>Completion</em>", "Sertifikat <em>Penyelesaian</em>")}</h2>
           <p class="cert-sub">${t(
             "Awarded in recognition of self-directed hands-on mastery in IT, 3D Hardware, Networking, Linux, Rust & Cybersecurity to:",
             "Diberikan sebagai bukti dedikasi belajar mandiri IT, Hardware 3D, Jaringan, Linux, Rust, & Cybersecurity kepada:"
@@ -298,7 +300,7 @@ function downloadCertificatePng(
   total: number,
   dateStr: string
 ): void {
-  const en = getLang() === "en";
+  const en = getLang() !== "id";
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 760;

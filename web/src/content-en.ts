@@ -1,3 +1,4 @@
+import { applyFrench } from "./content-fr";
 import type { Lang } from "./i18n";
 import type {
   AgentChatReply,
@@ -1865,6 +1866,7 @@ export function localizeState(raw: UiStateSnapshot, lang: Lang): UiStateSnapshot
     }
   }
 
+  if (lang === "fr") applyFrench(state);
   return state;
 }
 

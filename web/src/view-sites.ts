@@ -796,7 +796,7 @@ function renderCryptoCodeSite(
   container.querySelectorAll<HTMLButtonElement>("[data-clang]").forEach((btn) => {
     btn.addEventListener("click", () => {
       ui.codeLang = (btn.dataset.clang as "python" | "rust") ?? "python";
-      const en = getLang() === "en";
+      const en = getLang() !== "id";
       ui.codeSource =
         ui.codeLang === "rust"
           ? en

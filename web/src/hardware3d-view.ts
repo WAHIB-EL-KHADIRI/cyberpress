@@ -801,7 +801,7 @@ export class Hardware3DLab {
       ctx.fillText("COLD BOOT LAB", 28, 224);
       ctx.font = "13px monospace";
       ctx.fillStyle = "#451a03";
-      ctx.fillText(getLang() === "en" ? "CLICK OPEN DOSSIER" : "KLIK BUKA DOSSIER", 28, 252);
+      ctx.fillText(t("CLICK OPEN DOSSIER", "KLIK BUKA DOSSIER"), 28, 252);
     }
     const tex = new THREE.CanvasTexture(canvas);
     this.proceduralTextures.push(tex);
@@ -1533,19 +1533,19 @@ export class Hardware3DLab {
       } else if (readyForPower) {
         ctx.fillStyle = "#fbbf24";
         ctx.fillText(
-          getLang() === "en" ? "⚡ HARDWARE READY — FLIP POWER SWITCH!" : "⚡ HARDWARE READY — TEKAN SAKLAR POWER!",
+          t("⚡ HARDWARE READY — FLIP POWER SWITCH!", "⚡ HARDWARE READY — TEKAN SAKLAR POWER!"),
           24,
           114
         );
         ctx.font = "14px monospace";
         ctx.fillStyle = "#e2e8f0";
         ctx.fillText(
-          getLang() === "en" ? "All core components seated accurately." : "Semua komponen inti terpasang presisi.",
+          t("All core components seated accurately.", "Semua komponen inti terpasang presisi."),
           24,
           154
         );
         ctx.fillText(
-          getLang() === "en" ? "Click the red POWER switch on chassis or HUD!" : "Klik saklar merah pada casing 3D atau HUD!",
+          t("Click the red POWER switch on chassis or HUD!", "Klik saklar merah pada casing 3D atau HUD!"),
           24,
           184
         );
@@ -1557,7 +1557,7 @@ export class Hardware3DLab {
         ctx.fillText("Awaiting machine assembly...", 24, 96);
         ctx.fillStyle = "#38bdf8";
         ctx.fillText(
-          getLang() === "en"
+          getLang() !== "id"
             ? `[ Case ${sc.case_id} · Seat ${sc.slots.length} core components ]`
             : `[ Case ${sc.case_id} · Pasang ${sc.slots.length} komponen inti ]`,
           24,

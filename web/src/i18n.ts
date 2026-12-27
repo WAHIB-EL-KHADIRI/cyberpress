@@ -1,4 +1,6 @@
-export type Lang = "en" | "id";
+import { UI_FR } from "./i18n-fr";
+
+export type Lang = "en" | "id" | "fr";
 
 const STORAGE_LANG = "cyberpress_lang_v1";
 const LEGACY_STORAGE_LANG = "siberpress_lang_v1";
@@ -10,7 +12,7 @@ function loadInitialLang(): Lang {
     const saved =
       window.localStorage.getItem(STORAGE_LANG) ??
       window.localStorage.getItem(LEGACY_STORAGE_LANG);
-    if (saved === "id" || saved === "en") return saved;
+    if (saved === "id" || saved === "en" || saved === "fr") return saved;
   } catch {
     // Ignore storage errors in private browsing
   }
@@ -34,15 +36,19 @@ export function setLang(lang: Lang): void {
   }
   if (typeof document !== "undefined") {
     document.documentElement.lang = lang;
-    document.title =
-      lang === "en"
-        ? "CyberPress — Open-Source IT, Networking, 3D Hardware, Rust & Cybersecurity Lab"
-        : "CyberPress — Lab Editorial IT, Jaringan, Hardware 3D, Rust & Cybersecurity";
+    const titles: Record<Lang, string> = {
+      en: "CyberPress — Open-Source IT, Networking, 3D Hardware, Rust & Cybersecurity Lab",
+      id: "CyberPress — Lab Editorial IT, Jaringan, Hardware 3D, Rust & Cybersecurity",
+      fr: "CyberPress — Lab open source : IT, réseaux, matériel 3D, Rust et cybersécurité",
+    };
+    document.title = titles[lang];
   }
 }
 
 export function t(en: string, id: string): string {
-  return currentLang === "en" ? en : id;
+  if (currentLang === "id") return id;
+  if (currentLang === "fr") return UI_FR.get(en) ?? en;
+  return en;
 }
 
 /**
