@@ -544,7 +544,8 @@ pub fn simulate_dns_query(record_type: &str, subdomain: &str, domain: &str) -> D
         DnsHop {
             step: 3,
             node: "Root (.) -> TLD (.lab)".into(),
-            detail: "Root menunjuk TLD .lab -> TLD menunjuk Authoritative NS ns1.siberpress.lab.".into(),
+            detail: "Root menunjuk TLD .lab -> TLD menunjuk Authoritative NS ns1.siberpress.lab."
+                .into(),
         },
         DnsHop {
             step: 4,
@@ -1036,8 +1037,10 @@ pub fn simulate_mini_code(lang: &str, code: &str) -> MiniCodeResult {
             return MiniCodeResult {
                 ok: false,
                 lang: "rust".into(),
-                stdout: "error[E0601]: `main` function not found in crate `siberpress_snippet`".into(),
-                note: "Setiap program Rust executable wajib memiliki fungsi `fn main() { ... }`!".into(),
+                stdout: "error[E0601]: `main` function not found in crate `siberpress_snippet`"
+                    .into(),
+                note: "Setiap program Rust executable wajib memiliki fungsi `fn main() { ... }`!"
+                    .into(),
                 unlocked_flag: None,
             };
         }
@@ -1050,9 +1053,11 @@ pub fn simulate_mini_code(lang: &str, code: &str) -> MiniCodeResult {
             }
         }
         if lines_out.is_empty() {
-            lines_out.push("(Program Rust terkompilasi bersih tanpa warning — 0 output stdout)".into());
+            lines_out
+                .push("(Program Rust terkompilasi bersih tanpa warning — 0 output stdout)".into());
         }
-        let has_flag = lower.contains("siberpress") || lower.contains("rust") || lower.contains("hello");
+        let has_flag =
+            lower.contains("siberpress") || lower.contains("rust") || lower.contains("hello");
         if has_flag {
             lines_out.push("[OK] Cargo Check + Run Lulus! FLAG{CODE_RUNNER_MINI_OK}".into());
         }
@@ -1060,7 +1065,8 @@ pub fn simulate_mini_code(lang: &str, code: &str) -> MiniCodeResult {
             ok: true,
             lang: "rust".into(),
             stdout: lines_out.join("\n"),
-            note: "Rust mengecek keamanan tipe & Ownership saat kompilasi sebelum program jalan!".into(),
+            note: "Rust mengecek keamanan tipe & Ownership saat kompilasi sebelum program jalan!"
+                .into(),
             unlocked_flag: if has_flag {
                 Some("FLAG{CODE_RUNNER_MINI_OK}".into())
             } else {
@@ -1208,9 +1214,13 @@ pub fn echo_tutor_reply(
             || last_out.to_lowercase().contains("blocked")
             || last_out.to_lowercase().contains("403")
         {
-            format!("Perintah terakhir `{last_cmd}` diblokir/403 — itu BUKAN error sia-sia! Justru bukti sistem pertahanan aktif. Cek aturan firewall, izin akses, atau Cookie/Header di View Site.")
+            format!(
+                "Perintah terakhir `{last_cmd}` diblokir/403 — itu BUKAN error sia-sia! Justru bukti sistem pertahanan aktif. Cek aturan firewall, izin akses, atau Cookie/Header di View Site."
+            )
         } else {
-            format!("Jalurmu sudah tepat! Perintah `{last_cmd}` menghasilkan output valid. Sekarang amati banner/angka/teks penting di output tersebut untuk menjawab soal Task 2 & Task 4.")
+            format!(
+                "Jalurmu sudah tepat! Perintah `{last_cmd}` menghasilkan output valid. Sekarang amati banner/angka/teks penting di output tersebut untuk menjawab soal Task 2 & Task 4."
+            )
         };
         return EchoReply {
             persona_name: persona_name.into(),
@@ -1283,6 +1293,9 @@ mod tests {
 
         let py = simulate_mini_code("python", "print(\"Halo SiberPress\")");
         assert!(py.ok);
-        assert_eq!(py.unlocked_flag.as_deref(), Some("FLAG{CODE_RUNNER_MINI_OK}"));
+        assert_eq!(
+            py.unlocked_flag.as_deref(),
+            Some("FLAG{CODE_RUNNER_MINI_OK}")
+        );
     }
 }

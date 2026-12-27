@@ -496,17 +496,9 @@ impl LabSession {
             } else {
                 0
             };
-            (
-                true,
-                format!("✓ Jawaban Benar! ({expected})"),
-                gained,
-            )
+            (true, format!("✓ Jawaban Benar! ({expected})"), gained)
         } else {
-            (
-                false,
-                format!("Belum tepat. Petunjuk: {hint}"),
-                0,
-            )
+            (false, format!("Belum tepat. Petunjuk: {hint}"), 0)
         }
     }
 
