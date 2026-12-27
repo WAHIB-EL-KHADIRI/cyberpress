@@ -647,7 +647,7 @@ pub fn simulate_http_request(
     }
     let raw_request = req_lines.join("\n");
 
-    let sec_headers = vec![
+    let sec_headers: Vec<String> = vec![
         "Strict-Transport-Security: max-age=31536000; includeSubDomains".into(),
         "Content-Security-Policy: default-src 'self'".into(),
         "X-Content-Type-Options: nosniff".into(),
