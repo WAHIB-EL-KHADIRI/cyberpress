@@ -16,7 +16,7 @@ export function renderProfileView(
   const solvedFlags = new Set(state.progress.solved_flags);
   const solvedQuizzes = new Set(state.progress.solved_quizzes);
   const totalFlags = state.modules.reduce((acc, m) => acc + m.flags.length, 0);
-  const pct = totalFlags > 0 ? Math.round((solvedFlags.size / totalFlags) * 100) : 0;
+  const pct = totalFlags > 0 ? Math.min(100, Math.round((solvedFlags.size / totalFlags) * 100)) : 0;
   const streak = computeStreakDays(state.progress.activity_dates);
   const rank = getRankTitle(state.progress.xp);
 
@@ -25,9 +25,9 @@ export function renderProfileView(
   );
   const checklist = [
     { label: "Atur nama pembelajar untuk sertifikat", done: state.progress.learner_name.trim().length > 0 },
-    { label: "Jawab minimal 1 Kuis Cek Paham dengan benar", done: solvedQuizzes.size >= 1 },
-    { label: "Buka Flag pertama di Terminal Rust WASM", done: solvedFlags.size >= 1 },
-    { label: "Rakit & Boot minimal 1 Lab 3D Cold Boot", done: hwDone }
+    { label: "Jawab minimal 1 Kuis / Soal View Site dengan benar", done: solvedQuizzes.size + state.progress.solved_guided.length >= 1 },
+    { label: "Buka Flag pertama di Terminal / View Site WASM", done: solvedFlags.size >= 1 },
+    { label: "Rakit & Boot minimal 1 Lab 3D Cold Boot (7+3)", done: hwDone }
   ];
   const readyPct = Math.round((checklist.filter((c) => c.done).length / checklist.length) * 100);
 
@@ -43,7 +43,17 @@ export function renderProfileView(
     d.setDate(d.getDate() + 1);
   }
 
-  // Skill Matrix per Tier 1..6
+  // Skill Matrix per Tier 1..6 + Hexagonal SVG Radar scores!
+  const axisLabels = [
+    "Fondasi & DNS",
+    "Linux & Python",
+    "Frontend & 3D",
+    "Rust & WASM",
+    "Cyber & SOC",
+    "AI & Arsitektur"
+  ];
+  const tierPcts: number[] = [];
+
   const tierMatrixHtml = [1, 2, 3, 4, 5, 6]
     .map((t) => {
       const mods = state.modules.filter((m) => m.tier_num === t);
@@ -53,6 +63,7 @@ export function renderProfileView(
         0
       );
       const tPct = tFlags > 0 ? Math.round((tDone / tFlags) * 100) : 0;
+      tierPcts.push(Math.max(14, tPct));
       const name = mods[0]?.tier ?? `Tingkat ${t}`;
       return `
         <div class="skill-row">
@@ -64,6 +75,8 @@ export function renderProfileView(
         </div>`;
     })
     .join("");
+
+  const radarSvg = buildHexRadarSvg(axisLabels, tierPcts);
 
   const badgesHtml = state.badges
     .map(
@@ -88,9 +101,9 @@ export function renderProfileView(
     <div class="profile-shell">
       <div class="profile-header">
         <div>
-          <span class="tier-kicker">PROFIL PEMBELAJAR &amp; SERTIFIKAT KELULUSAN</span>
+          <span class="tier-kicker">PROFIL PEMBELAJAR, SKILL RADAR &amp; SERTIFIKAT v4.0</span>
           <h1>${escapeHtml(state.progress.learner_name)} — <em>${escapeHtml(rank)}</em></h1>
-          <p class="article-subtitle">🔥 Streak ${streak} hari · ${state.progress.xp} XP · ${solvedFlags.size}/${totalFlags} Flag · ${solvedQuizzes.size}/42 Kuis</p>
+          <p class="article-subtitle">🔥 Streak ${streak} hari · ❄ ${state.progress.streak_freezes} Freeze · ${state.progress.xp} XP · ${solvedFlags.size}/43 Flag · ${solvedQuizzes.size + state.progress.solved_guided.length} Soal Tuntas</p>
         </div>
         <div class="profile-name-box">
           <input type="text" id="prof-name-input" value="${escapeAttr(state.progress.learner_name)}" placeholder="Nama di sertifikat" maxlength="40" />
@@ -136,33 +149,38 @@ export function renderProfileView(
 
       <section class="side-card">
         <div class="side-card-head">
+          <span>SKILL MATRIX RADAR HEKSAGONAL (6 PILAR KOMPETENSI)</span>
+          <span>KURIKULUM MODUL 0 — MODUL 20</span>
+        </div>
+        <div class="radar-split">
+          <div class="radar-svg-wrap">${radarSvg}</div>
+          <div class="skill-matrix">${tierMatrixHtml}</div>
+        </div>
+      </section>
+
+      <section class="side-card">
+        <div class="side-card-head">
           <span>KOLEKSI BADGES (${state.badges.filter((b) => b.unlocked).length}/${state.badges.length})</span>
           <span>BUKA DENGAN MENYELESAIKAN MODUL &amp; LAB 3D</span>
         </div>
         <div class="badges-grid">${badgesHtml}</div>
       </section>
 
-      <section class="side-card">
-        <div class="side-card-head">
-          <span>SKILL MATRIX 6 TINGKAT</span>
-          <span>KURIKULUM MODUL 0 — MODUL 20</span>
-        </div>
-        <div class="skill-matrix">${tierMatrixHtml}</div>
-      </section>
-
       <section class="cert-card">
         <div class="cert-border">
-          <div class="cert-kicker">SIBERPRESS EDITORIAL ACADEMY · RUST WASM EDITION</div>
+          <div class="cert-kicker">SIBERPRESS EDITORIAL ACADEMY · RUST WASM v4.0 EDITION</div>
           <h2 class="cert-title">Sertifikat <em>Penyelesaian</em></h2>
           <p class="cert-sub">Diberikan sebagai bukti dedikasi belajar mandiri IT, Hardware 3D, Jaringan, Linux, Rust, &amp; Cybersecurity kepada:</p>
           <div class="cert-name">${escapeHtml(state.progress.learner_name)}</div>
           <div class="cert-meta">
-            Peringkat: <strong>${escapeHtml(rank)}</strong> · Progres: <strong>${pct}%</strong> (${solvedFlags.size}/${totalFlags} Flag · ${state.progress.xp} XP) · Tanggal: ${escapeHtml(todayDisplay)}
+            Peringkat: <strong>${escapeHtml(rank)}</strong> · Progres: <strong>${pct}%</strong> (${solvedFlags.size} Flag · ${state.progress.xp} XP) · Tanggal: ${escapeHtml(todayDisplay)}
           </div>
           <div class="cert-actions">
             <button type="button" class="btn-primary" id="btn-download-cert">UNDUH SERTIFIKAT (PNG)</button>
+            <button type="button" class="btn-outline accent-cobalt" id="btn-copy-badge">📋 SALIN EMBED BADGE PROFIL</button>
             <button type="button" class="btn-outline danger" id="btn-wipe-progress">RESET SELURUH XP &amp; PROGRES</button>
           </div>
+          <div id="badge-copy-note" class="flag-mask" style="margin-top:8px;"></div>
         </div>
       </section>
     </div>
@@ -178,11 +196,67 @@ export function renderProfileView(
     downloadCertificatePng(state.progress.learner_name, rank, pct, state.progress.xp, solvedFlags.size, totalFlags, todayDisplay);
   });
 
+  container.querySelector("#btn-copy-badge")?.addEventListener("click", () => {
+    const md = `[![SiberPress v4.0](https://img.shields.io/badge/SiberPress-${encodeURIComponent(rank)}-${state.progress.xp}XP-004cff)](https://siberpress-lab.pages.dev)`;
+    try {
+      void navigator.clipboard?.writeText(md);
+    } catch {
+      // ignore clipboard errors
+    }
+    const note = container.querySelector("#badge-copy-note");
+    if (note) note.textContent = `✓ Markdown badge tersalin: ${md}`;
+  });
+
   container.querySelector("#btn-wipe-progress")?.addEventListener("click", () => {
     if (window.confirm("Yakin ingin mereset seluruh XP, Flag, Kuis, & Streak kembali ke 0?")) {
       handlers.onResetAllProgress();
     }
   });
+}
+
+function buildHexRadarSvg(labels: string[], values: number[]): string {
+  const cx = 175;
+  const cy = 148;
+  const maxR = 95;
+
+  const pt = (idx: number, r: number): [number, number] => {
+    const ang = -Math.PI / 2 + (idx * Math.PI * 2) / 6;
+    return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
+  };
+
+  const rings = [0.33, 0.66, 1.0]
+    .map((scale) => {
+      const pts = [0, 1, 2, 3, 4, 5].map((i) => pt(i, maxR * scale).join(",")).join(" ");
+      return `<polygon points="${pts}" fill="none" stroke="rgba(114,112,105,0.32)" stroke-width="1" />`;
+    })
+    .join("");
+
+  const axes = [0, 1, 2, 3, 4, 5]
+    .map((i) => {
+      const [x, y] = pt(i, maxR);
+      const [lx, ly] = pt(i, maxR + 24);
+      return `
+        <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(114,112,105,0.28)" stroke-width="1" />
+        <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor">${escapeHtml(labels[i])}</text>`;
+    })
+    .join("");
+
+  const dataPts = values
+    .map((v, i) => pt(i, (maxR * Math.max(12, Math.min(100, v))) / 100).join(","))
+    .join(" ");
+
+  return `
+    <svg viewBox="0 0 350 295" class="radar-svg" role="img" aria-label="Skill Matrix Radar Chart">
+      ${rings}
+      ${axes}
+      <polygon points="${dataPts}" fill="rgba(0, 76, 255, 0.22)" stroke="#004cff" stroke-width="2.5" />
+      ${values
+        .map((v, i) => {
+          const [x, y] = pt(i, (maxR * Math.max(12, Math.min(100, v))) / 100);
+          return `<circle cx="${x}" cy="${y}" r="4" fill="#dd2c1e" />`;
+        })
+        .join("")}
+    </svg>`;
 }
 
 function downloadCertificatePng(
@@ -213,7 +287,7 @@ function downloadCertificatePng(
   ctx.textAlign = "center";
   ctx.fillStyle = "#ff5206";
   ctx.font = "600 18px monospace";
-  ctx.fillText("SIBERPRESS EDITORIAL ACADEMY · 21 MODUL · RUST WASM", 600, 130);
+  ctx.fillText("SIBERPRESS EDITORIAL ACADEMY · 21 MODUL · RUST WASM v4.0", 600, 130);
 
   ctx.fillStyle = "#121118";
   ctx.font = "700 62px Georgia, serif";
@@ -244,7 +318,7 @@ function downloadCertificatePng(
 
   ctx.fillStyle = "#0d5921";
   ctx.font = "600 16px monospace";
-  ctx.fillText("VERIFIED LOCALLY BY SIBERPRESS RUST WASM ENGINE v2.0", 600, 650);
+  ctx.fillText("VERIFIED LOCALLY BY SIBERPRESS RUST WASM ENGINE v4.0", 600, 650);
 
   const a = document.createElement("a");
   a.href = canvas.toDataURL("image/png");

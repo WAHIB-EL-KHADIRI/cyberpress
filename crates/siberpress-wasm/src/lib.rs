@@ -1,4 +1,4 @@
-//! WebAssembly (`wasm-bindgen`) entry point for **SiberPress v3.0 — Full Academy Edition**.
+//! WebAssembly (`wasm-bindgen`) entry point for **SiberPress v4.0 — Ultimate Academy Edition**.
 
 use serde::Serialize;
 use siberpress_sim::LabSession;
@@ -59,6 +59,26 @@ impl WasmLabSession {
         .unwrap_or_else(|_| "{}".to_string())
     }
 
+    pub fn answer_guided_question_json(&mut self, qid: &str, answer: &str) -> String {
+        let (ok, message, xp_gained) = self.inner.answer_guided_question(qid, answer);
+        serde_json::to_string(&SimpleFeedback {
+            ok,
+            message,
+            xp_gained,
+        })
+        .unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn complete_recap_json(&mut self, tier_num: u8, score_pct: u32) -> String {
+        let (ok, message, xp_gained) = self.inner.complete_recap_bonus(tier_num, score_pct);
+        serde_json::to_string(&SimpleFeedback {
+            ok,
+            message,
+            xp_gained,
+        })
+        .unwrap_or_else(|_| "{}".to_string())
+    }
+
     pub fn install_hardware_part_json(
         &mut self,
         scenario_id: &str,
@@ -95,6 +115,57 @@ impl WasmLabSession {
 
     pub fn run_agent_chat_json(&mut self, prompt: &str) -> String {
         let res = self.inner.run_agent_chat(prompt);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn run_dns_site_json(&mut self, rtype: &str, sub: &str, dom: &str) -> String {
+        let res = self.inner.run_dns_site(rtype, sub, dom);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn run_http_site_json(
+        &mut self,
+        method: &str,
+        path: &str,
+        hk: &str,
+        hv: &str,
+        cookie: &str,
+    ) -> String {
+        let res = self.inner.run_http_site(method, path, hk, hv, cookie);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn run_lan_site_json(&mut self, mode: &str, broken: bool, target: &str) -> String {
+        let res = self.inner.run_lan_site(mode, broken, target);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn run_forensics_site_json(&mut self, filename: &str) -> String {
+        let res = self.inner.run_forensics_site(filename);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn run_crypto_site_json(&mut self, mode: &str, text: &str, shift: i32) -> String {
+        let res = self.inner.run_crypto_site(mode, text, shift);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn run_mini_code_site_json(&mut self, lang: &str, code: &str) -> String {
+        let res = self.inner.run_mini_code_site(lang, code);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn run_echo_tutor_json(
+        &self,
+        module_id: &str,
+        persona: &str,
+        user_prompt: &str,
+        last_cmd: &str,
+        last_out: &str,
+    ) -> String {
+        let res = self
+            .inner
+            .run_echo_tutor(module_id, persona, user_prompt, last_cmd, last_out);
         serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
     }
 

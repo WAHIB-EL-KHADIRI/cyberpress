@@ -352,13 +352,139 @@ export interface PracticeHubSnapshot {
   tabletops: TabletopScenario[];
 }
 
+export interface GuidedQuestion {
+  id: string;
+  module_id: string;
+  task_num: number;
+  prompt: string;
+  answer_mask: string;
+  expected_answer: string;
+  hint: string;
+  linked_site_id: string | null;
+  xp: number;
+}
+
+export interface RecapQuestion {
+  id: string;
+  tier_num: number;
+  topic: string;
+  prompt: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+}
+
+export interface PhishingCallout {
+  num: number;
+  zone: string;
+  title: string;
+  detail: string;
+}
+
+export interface PhishingCase {
+  id: string;
+  title: string;
+  from_display: string;
+  from_real: string;
+  reply_to: string;
+  subject: string;
+  body_lines: string[];
+  attachment: string;
+  techniques: string[];
+  callouts: PhishingCallout[];
+  flag: string;
+}
+
+export interface DnsHop {
+  step: number;
+  node: string;
+  detail: string;
+}
+
+export interface DnsQueryResult {
+  fqdn: string;
+  record_type: string;
+  cli_nslookup: string;
+  cli_dig: string;
+  hops: DnsHop[];
+  answers: string[];
+  explanation: string;
+  unlocked_flag: string | null;
+}
+
+export interface HttpSimResult {
+  cli_curl: string;
+  status_code: number;
+  status_text: string;
+  raw_request: string;
+  raw_response: string;
+  security_headers: string[];
+  body_preview: string;
+  set_cookie: string | null;
+  unlocked_flag: string | null;
+}
+
+export interface LanSimResult {
+  mode: string;
+  title: string;
+  status_badge: string;
+  cli_preview: string;
+  packets_log: string[];
+  explanation: string;
+  unlocked_flag: string | null;
+}
+
+export interface ForensicsInspectResult {
+  filename: string;
+  cli_cmd: string;
+  terminal_output: string;
+  metadata_pairs: [string, string][];
+  gps_coords: string | null;
+  gps_location: string | null;
+  unlocked_flag: string | null;
+}
+
+export interface CryptoTransformResult {
+  mode: string;
+  input_text: string;
+  output_text: string;
+  shift_alphabet: string;
+  explanation: string;
+  unlocked_flag: string | null;
+}
+
+export interface MiniCodeResult {
+  ok: boolean;
+  lang: string;
+  stdout: string;
+  note: string;
+  unlocked_flag: string | null;
+}
+
+export interface EchoReply {
+  persona_name: string;
+  mood: string;
+  message: string;
+  checklist_tip: string;
+  suggested_site: string | null;
+  suggested_cmd: string | null;
+}
+
+export interface InteractiveSitesSnapshot {
+  guided_questions: GuidedQuestion[];
+  recap_questions: RecapQuestion[];
+  phishing_cases: PhishingCase[];
+}
+
 export interface ProgressSnapshot {
   xp: number;
   solved_flags: string[];
   solved_quizzes: string[];
+  solved_guided: string[];
   completed_tasks: string[];
   bookmarked_modules: string[];
   activity_dates: Record<string, number>;
+  streak_freezes: number;
   learner_name: string;
 }
 
@@ -372,6 +498,7 @@ export interface UiStateSnapshot {
   badges: BadgeInfo[];
   learn_hub: LearnHubSnapshot;
   practice_hub: PracticeHubSnapshot;
+  interactive_sites: InteractiveSitesSnapshot;
 }
 
 export interface SimpleFeedback {

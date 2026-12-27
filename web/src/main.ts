@@ -6,6 +6,7 @@ import {
   toLocalIsoDate,
   type DashboardUiState
 } from "./dashboard-view";
+import { createInitialEchoState, renderEchoTutor, type EchoUiState } from "./echo-tutor";
 import { Hardware3DLab } from "./hardware3d-view";
 import { renderLearnHubView, type LearnHubUiState } from "./learn-hub-view";
 import { renderLearnRoomPane, type LearnRoomState } from "./learn-room";
@@ -28,15 +29,35 @@ import { getRankTitle } from "./skill-tree";
 import { LabTerminal } from "./terminal";
 import { TopologyVisualizer } from "./topology-canvas";
 import type { GlossaryEntry, SimpleFeedback, UiStateSnapshot } from "./types";
+import {
+  createInitialViewSitesState,
+  getViewSiteMeta,
+  renderInteractiveViewSite,
+  type ViewSiteKind,
+  type ViewSitesUiState
+} from "./view-sites";
 import { LabBridge } from "./wasm-bridge";
 
 const STORAGE_PROGRESS = "siberpress_progress_v1";
 const STORAGE_MODULE = "siberpress_module_v1";
 const STORAGE_THEME = "siberpress_theme_v1";
-const ACADEMY_BONUS_FLAGS = 10;
+const BONUS_FLAGS_COUNT = 17;
 
 type AppView = "dashboard" | "learnhub" | "learn" | "practice" | "lab3d" | "profile";
-type RightLabTab = "terminal" | "hardware" | "osint" | "agent" | "builder";
+type RightLabTab =
+  | "terminal"
+  | "hardware"
+  | "osint"
+  | "agent"
+  | "builder"
+  | ViewSiteKind;
+
+interface DockTabItem {
+  id: RightLabTab;
+  icon: string;
+  label: string;
+  closable: boolean;
+}
 
 interface AppRuntime {
   bridge: LabBridge;
@@ -44,6 +65,8 @@ interface AppRuntime {
   activeView: AppView;
   activeModuleId: string;
   activeRightTab: RightLabTab;
+  dockTabs: DockTabItem[];
+  splitVisible: boolean;
   activeMobilePane: "learn" | "lab";
   splitPct: number;
   labFullscreen: boolean;
@@ -54,6 +77,8 @@ interface AppRuntime {
   practiceUi: PracticeHubUiState;
   osintUi: OsintMiniAppState;
   agentUi: AgentMiniAppState;
+  viewSitesUi: ViewSitesUiState;
+  echoUi: EchoUiState;
   roomState: LearnRoomState;
   topology: TopologyVisualizer | null;
   terminal: LabTerminal | null;
@@ -68,8 +93,8 @@ async function bootstrap(): Promise<void> {
 
   root.innerHTML = `
     <div class="boot-screen">
-      <div class="wordmark">Siber<em>Press</em> <span class="ver-pill">v3.0</span></div>
-      <p class="boot-sub">Memuat otak Rust &rarr; WebAssembly, 4 Jalur Karier, Simulator SOC/Hunting/AI &amp; Lab 3D PBR...</p>
+      <div class="wordmark">Siber<em>Press</em> <span class="ver-pill">v4.0</span></div>
+      <p class="boot-sub">Memuat otak Rust WASM, Lab 3D Multi-Bagian (7+3), 6 View Sites &amp; Echo Mentor 3-Kolom...</p>
     </div>
   `;
 
@@ -89,7 +114,7 @@ async function bootstrap(): Promise<void> {
     const savedMod = safeStorageGet(STORAGE_MODULE);
     const initialMod =
       state.modules.find((m) => m.id === savedMod) ??
-      state.modules.find((m) => m.id === "modul-2") ??
+      state.modules.find((m) => m.id === "modul-1") ??
       state.modules[0];
 
     const rt: AppRuntime = {
@@ -98,6 +123,8 @@ async function bootstrap(): Promise<void> {
       activeView: "dashboard",
       activeModuleId: initialMod.id,
       activeRightTab: "terminal",
+      dockTabs: [{ id: "terminal", icon: "💻", label: "Topologi 2D + Terminal", closable: false }],
+      splitVisible: true,
       activeMobilePane: "learn",
       splitPct: 46,
       labFullscreen: false,
@@ -107,7 +134,12 @@ async function bootstrap(): Promise<void> {
         mode: "winding",
         search: "",
         tierFilter: 0,
-        statusFilter: "all"
+        teamFilter: "ALL",
+        statusFilter: "all",
+        sortBy: "number",
+        recapOpenTier: null,
+        recapAnswers: {},
+        recapResultMsg: null
       },
       learnHubUi: {
         tab: "roadmap",
@@ -118,14 +150,20 @@ async function bootstrap(): Promise<void> {
       practiceUi: createInitialPracticeState(),
       osintUi: createInitialOsintState(),
       agentUi: createInitialAgentState(),
+      viewSitesUi: createInitialViewSitesState(),
+      echoUi: createInitialEchoState(),
       roomState: {
         openTask: 1,
         mentorOpen: false,
         mentorReply: null,
         hintLevelByModule: {},
         quizFeedback: {},
+        guidedFeedback: {},
+        guidedHintsOpen: {},
+        whyOpenByModule: {},
         warmupAnswerByModule: {},
-        flagFeedback: null
+        flagFeedback: null,
+        copiedIpFlash: false
       },
       topology: null,
       terminal: null,
@@ -163,7 +201,7 @@ function mountApp(root: HTMLElement, rt: AppRuntime): void {
       </div>
       <div class="masthead-right">
         <span class="streak-pill" id="streak-pill" title="Streak belajar harian">🔥 0 Hari</span>
-        <div class="xp-badge" id="xp-badge">0 XP · 0/36 FLAG</div>
+        <div class="xp-badge" id="xp-badge">0 XP · 0/43 FLAG</div>
         <button type="button" class="btn-outline" id="btn-export">EKSPOR</button>
         <button type="button" class="btn-outline" id="btn-import">IMPOR</button>
         <input type="file" id="file-import" accept=".json" hidden />
@@ -178,49 +216,59 @@ function mountApp(root: HTMLElement, rt: AppRuntime): void {
     <section class="page-view hidden" id="view-learn-wrap">
       <div class="mobile-switcher">
         <button type="button" class="mob-tab active" data-mob="learn">Materi &amp; Task</button>
-        <button type="button" class="mob-tab" data-mob="lab">Terminal &amp; Lab</button>
+        <button type="button" class="mob-tab" data-mob="lab">Terminal &amp; View Site</button>
       </div>
 
-      <main class="split-view" id="split-view" data-mobile-pane="learn">
-        <section class="pane-learn" id="pane-learn"></section>
+      <div class="room-3col-shell" id="room-3col-shell">
+        <aside class="echo-dock-col hidden" id="echo-dock-col"></aside>
 
-        <div class="split-resizer" id="split-resizer" title="Geser kiri/kanan untuk ubah lebar panel"></div>
+        <main class="split-view" id="split-view" data-mobile-pane="learn">
+          <section class="pane-learn" id="pane-learn"></section>
 
-        <section class="pane-lab" id="pane-lab">
-          <div class="lab-topbar">
-            <div class="lab-tabs">
-              <button type="button" class="lab-tab active" data-rtab="terminal">TOPOLOGI 2D + TERMINAL</button>
-              <button type="button" class="lab-tab" data-rtab="hardware">LAB 3D</button>
-              <button type="button" class="lab-tab" data-rtab="osint">SIBERSCAN / CVE</button>
-              <button type="button" class="lab-tab" data-rtab="agent">AI AGENT + INSPECTOR</button>
-              <button type="button" class="lab-tab" data-rtab="builder">CUSTOM BUILDER</button>
-            </div>
-            <div class="lab-topbar-right">
-              <div class="packet-legend">
-                <span><i class="dot green"></i> LOLOS</span>
-                <span><i class="dot red"></i> BLOKIR</span>
-                <span><i class="dot yellow"></i> IDS</span>
+          <div class="split-resizer" id="split-resizer" title="Geser kiri/kanan untuk ubah lebar panel"></div>
+
+          <section class="pane-lab" id="pane-lab">
+            <div class="lab-topbar">
+              <div class="lab-tabs">
+                <button type="button" class="lab-tab active" data-rtab="terminal">💻 TERMINAL</button>
+                <button type="button" class="lab-tab" data-rtab="site-dns">🌐 DNS</button>
+                <button type="button" class="lab-tab" data-rtab="site-http">🌍 HTTP</button>
+                <button type="button" class="lab-tab" data-rtab="site-lan">📡 LAN</button>
+                <button type="button" class="lab-tab" data-rtab="site-forensics">🧪 FORENSIK</button>
+                <button type="button" class="lab-tab" data-rtab="site-phishing">🔍 PHISHING</button>
+                <button type="button" class="lab-tab" data-rtab="site-crypto">🔐 KRIPTO/CODE</button>
+                <button type="button" class="lab-tab" data-rtab="hardware">⚙ 3D</button>
+                <button type="button" class="lab-tab" data-rtab="osint">🔎 OSINT</button>
+                <button type="button" class="lab-tab" data-rtab="agent">🤖 AI</button>
+                <button type="button" class="lab-tab" data-rtab="builder">🛠 BUILDER</button>
               </div>
-              <button type="button" class="btn-mini" id="btn-lab-full" title="Perbesar panel lab">⛶</button>
-            </div>
-          </div>
-
-          <div class="lab-view-terminal" id="view-terminal">
-            <div class="topology-wrap">
-              <div id="topology-canvas"></div>
-              <div class="packet-log" id="packet-log">
-                <div class="packet-log-empty">Menunggu paket... klik chip eksperimen di Task 2 atau ketik <code>scan 10.10.2.50</code>.</div>
+              <div class="lab-topbar-right">
+                <button type="button" class="btn-mini" id="btn-lab-full" title="Perbesar panel lab layar penuh">⛶</button>
               </div>
             </div>
-            <div class="terminal-shell-wrap" id="terminal-host"></div>
-          </div>
 
-          <div class="lab-view-hardware hidden" id="view-hardware-room"></div>
-          <div class="lab-view-miniapp hidden" id="view-osint"></div>
-          <div class="lab-view-miniapp hidden" id="view-agent"></div>
-          <div class="lab-view-builder hidden" id="view-builder"></div>
-        </section>
-      </main>
+            <div class="lab-view-terminal" id="view-terminal">
+              <div class="topology-wrap">
+                <div id="topology-canvas"></div>
+                <div class="packet-log" id="packet-log">
+                  <div class="packet-log-empty">Menunggu paket... klik chip eksperimen di Task 2 atau ketik <code>scan 10.10.2.50</code>.</div>
+                </div>
+              </div>
+              <div class="terminal-shell-wrap" id="terminal-host"></div>
+            </div>
+
+            <div class="lab-view-hardware hidden" id="view-hardware-room"></div>
+            <div class="lab-view-miniapp hidden" id="view-osint"></div>
+            <div class="lab-view-miniapp hidden" id="view-agent"></div>
+            <div class="lab-view-miniapp hidden" id="view-vsite"></div>
+            <div class="lab-view-builder hidden" id="view-builder"></div>
+
+            <div class="lab-bottom-dock" id="lab-bottom-dock" role="tablist" aria-label="Tab Situs Interaktif Aktif"></div>
+          </section>
+        </main>
+      </div>
+
+      <div id="echo-float-slot"></div>
     </section>
 
     <section class="page-view hidden" id="view-practice"></section>
@@ -230,7 +278,6 @@ function mountApp(root: HTMLElement, rt: AppRuntime): void {
     <div class="glossary-popover hidden" id="glossary-popover" role="dialog" aria-label="Glosarium"></div>
   `;
 
-  // Initialize persistent interactive widgets once
   const topoEl = root.querySelector("#topology-canvas") as HTMLElement;
   const logEl = root.querySelector("#packet-log") as HTMLElement;
   const termEl = root.querySelector("#terminal-host") as HTMLElement;
@@ -257,9 +304,6 @@ function mountApp(root: HTMLElement, rt: AppRuntime): void {
       saveProgress(rt);
     } else {
       saveProgress(rt);
-    }
-    if (rt.roomState.mentorOpen) {
-      rt.roomState.mentorReply = rt.bridge.getMentorAdvice(rt.activeModuleId, rt.lastCmd, rt.lastOut);
     }
     refreshActiveViews(root, rt);
     return out;
@@ -302,7 +346,7 @@ function mountApp(root: HTMLElement, rt: AppRuntime): void {
       rt.state = rt.bridge.getState();
       rt.topology?.update(rt.state.network);
       if (res.ok) {
-        switchRightTab(root, rt, "terminal");
+        openOrSwitchRightTab(root, rt, "terminal");
         rt.terminal?.runProgrammatic("scan");
       }
       return res;
@@ -314,10 +358,8 @@ function mountApp(root: HTMLElement, rt: AppRuntime): void {
     }
   );
 
-  // Draggable vertical split-screen divider
   initDraggableSplit(root, rt);
 
-  // Top navigation
   root.querySelector("#brand-home")?.addEventListener("click", (ev) => {
     ev.preventDefault();
     switchAppView(root, rt, "dashboard");
@@ -374,7 +416,7 @@ function mountApp(root: HTMLElement, rt: AppRuntime): void {
   root.querySelectorAll<HTMLButtonElement>(".lab-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = (btn.dataset.rtab as RightLabTab) ?? "terminal";
-      switchRightTab(root, rt, target);
+      openOrSwitchRightTab(root, rt, target);
     });
   });
 
@@ -406,6 +448,117 @@ function mountApp(root: HTMLElement, rt: AppRuntime): void {
   switchAppView(root, rt, "dashboard");
 }
 
+function getTabMeta(tab: RightLabTab): DockTabItem {
+  switch (tab) {
+    case "terminal":
+      return { id: "terminal", icon: "💻", label: "Topologi 2D + Terminal", closable: false };
+    case "hardware":
+      return { id: "hardware", icon: "⚙", label: "Lab 3D Cold Boot", closable: true };
+    case "osint":
+      return { id: "osint", icon: "🔎", label: "SiberScan / CVE", closable: true };
+    case "agent":
+      return { id: "agent", icon: "🤖", label: "AI Agent + Inspector", closable: true };
+    case "builder":
+      return { id: "builder", icon: "🛠", label: "Custom Builder", closable: true };
+    default: {
+      const m = getViewSiteMeta(tab);
+      return { id: tab, icon: m.icon, label: m.label, closable: true };
+    }
+  }
+}
+
+function openOrSwitchRightTab(root: HTMLElement, rt: AppRuntime, tab: RightLabTab): void {
+  rt.splitVisible = true;
+  if (!rt.dockTabs.some((t) => t.id === tab)) {
+    rt.dockTabs.push(getTabMeta(tab));
+  }
+  rt.activeRightTab = tab;
+
+  const sv = root.querySelector("#split-view") as HTMLElement;
+  sv.classList.remove("split-collapsed");
+
+  root.querySelectorAll<HTMLButtonElement>(".lab-tab").forEach((b) => {
+    b.classList.toggle("active", b.dataset.rtab === tab);
+  });
+
+  const isViewSite = tab.startsWith("site-");
+  root.querySelector("#view-terminal")?.classList.toggle("hidden", tab !== "terminal");
+  root.querySelector("#view-hardware-room")?.classList.toggle("hidden", tab !== "hardware");
+  root.querySelector("#view-osint")?.classList.toggle("hidden", tab !== "osint");
+  root.querySelector("#view-agent")?.classList.toggle("hidden", tab !== "agent");
+  root.querySelector("#view-vsite")?.classList.toggle("hidden", !isViewSite);
+  root.querySelector("#view-builder")?.classList.toggle("hidden", tab !== "builder");
+
+  renderBottomDock(root, rt);
+
+  if (tab === "terminal") {
+    window.setTimeout(() => rt.terminal?.fit(), 30);
+  } else if (tab === "hardware") {
+    window.setTimeout(() => rt.hardwareLabRoom?.resize(), 40);
+  } else if (tab === "osint" || tab === "agent" || isViewSite) {
+    refreshMiniApps(root, rt);
+  }
+}
+
+function renderBottomDock(root: HTMLElement, rt: AppRuntime): void {
+  const dock = root.querySelector("#lab-bottom-dock") as HTMLElement | null;
+  if (!dock) return;
+
+  dock.innerHTML = `
+    <button type="button" class="dock-exit-btn" id="btn-dock-collapse" title="Sembunyikan Split View (bisa dibuka lagi di header)">—</button>
+    <div class="dock-tab-list">
+      ${rt.dockTabs
+        .map(
+          (t) => `
+          <div class="dock-tab-pill ${t.id === rt.activeRightTab ? "active" : ""}" data-dock-tab="${t.id}">
+            <span>${t.icon} ${escapeHtml(t.label)}</span>
+            ${t.closable ? `<button type="button" class="dock-tab-close" data-dock-close="${t.id}" title="Tutup tab">×</button>` : ""}
+          </div>`
+        )
+        .join("")}
+    </div>
+  `;
+
+  dock.querySelector("#btn-dock-collapse")?.addEventListener("click", () => {
+    toggleSplitView(root, rt);
+  });
+
+  dock.querySelectorAll<HTMLElement>("[data-dock-tab]").forEach((el) => {
+    el.addEventListener("click", (ev) => {
+      if ((ev.target as HTMLElement).closest("[data-dock-close]")) return;
+      const id = el.dataset.dockTab as RightLabTab;
+      if (id) openOrSwitchRightTab(root, rt, id);
+    });
+  });
+
+  dock.querySelectorAll<HTMLButtonElement>("[data-dock-close]").forEach((btn) => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const id = btn.dataset.dockClose as RightLabTab;
+      rt.dockTabs = rt.dockTabs.filter((t) => t.id !== id);
+      if (rt.activeRightTab === id) {
+        const next = rt.dockTabs[rt.dockTabs.length - 1]?.id ?? "terminal";
+        openOrSwitchRightTab(root, rt, next);
+      } else {
+        renderBottomDock(root, rt);
+      }
+    });
+  });
+}
+
+function toggleSplitView(root: HTMLElement, rt: AppRuntime): void {
+  rt.splitVisible = !rt.splitVisible;
+  const sv = root.querySelector("#split-view") as HTMLElement;
+  sv.classList.toggle("split-collapsed", !rt.splitVisible);
+  refreshActiveViews(root, rt);
+  if (rt.splitVisible) {
+    window.setTimeout(() => {
+      rt.terminal?.fit();
+      rt.hardwareLabRoom?.resize();
+    }, 40);
+  }
+}
+
 function submitFlagGlobal(root: HTMLElement, rt: AppRuntime, flag: string): SimpleFeedback {
   const fb = rt.bridge.submitFlag(flag);
   rt.bridge.recordActivity(toLocalIsoDate());
@@ -430,7 +583,7 @@ function initDraggableSplit(root: HTMLElement, rt: AppRuntime): void {
   });
 
   window.addEventListener("pointermove", (ev) => {
-    if (!dragging || window.innerWidth <= 860) return;
+    if (!dragging || window.innerWidth <= 860 || !rt.splitVisible) return;
     const rect = split.getBoundingClientRect();
     const pct = Math.max(30, Math.min(68, ((ev.clientX - rect.left) / rect.width) * 100));
     rt.splitPct = pct;
@@ -464,32 +617,13 @@ function switchAppView(root: HTMLElement, rt: AppRuntime, view: AppView): void {
   refreshActiveViews(root, rt);
 
   if (view === "learn") {
+    renderBottomDock(root, rt);
     window.setTimeout(() => {
       rt.terminal?.fit();
       rt.hardwareLabRoom?.resize();
     }, 40);
   } else if (view === "lab3d") {
     window.setTimeout(() => rt.hardwareLabSolo?.resize(), 40);
-  }
-}
-
-function switchRightTab(root: HTMLElement, rt: AppRuntime, tab: RightLabTab): void {
-  rt.activeRightTab = tab;
-  root.querySelectorAll<HTMLButtonElement>(".lab-tab").forEach((b) => {
-    b.classList.toggle("active", b.dataset.rtab === tab);
-  });
-  root.querySelector("#view-terminal")?.classList.toggle("hidden", tab !== "terminal");
-  root.querySelector("#view-hardware-room")?.classList.toggle("hidden", tab !== "hardware");
-  root.querySelector("#view-osint")?.classList.toggle("hidden", tab !== "osint");
-  root.querySelector("#view-agent")?.classList.toggle("hidden", tab !== "agent");
-  root.querySelector("#view-builder")?.classList.toggle("hidden", tab !== "builder");
-
-  if (tab === "terminal") {
-    window.setTimeout(() => rt.terminal?.fit(), 30);
-  } else if (tab === "hardware") {
-    window.setTimeout(() => rt.hardwareLabRoom?.resize(), 40);
-  } else if (tab === "osint" || tab === "agent") {
-    refreshMiniApps(root, rt);
   }
 }
 
@@ -521,33 +655,34 @@ function openModuleInRoom(
   safeStorageSet(STORAGE_MODULE, mod.id);
   switchAppView(root, rt, "learn");
   if (autoCmd) {
-    switchRightTab(root, rt, "terminal");
+    openOrSwitchRightTab(root, rt, "terminal");
     window.setTimeout(() => rt.terminal?.runProgrammatic(autoCmd), 60);
   } else if (mod.number === 11) {
-    switchRightTab(root, rt, "hardware");
+    openOrSwitchRightTab(root, rt, "hardware");
   } else if (mod.number === 19) {
-    switchRightTab(root, rt, "builder");
+    openOrSwitchRightTab(root, rt, "builder");
   } else {
-    switchRightTab(root, rt, "terminal");
+    openOrSwitchRightTab(root, rt, "terminal");
   }
   const learnEl = document.getElementById("pane-learn");
   if (learnEl) learnEl.scrollTop = 0;
 }
 
-function openRoomMiniApp(root: HTMLElement, rt: AppRuntime, tab: "osint" | "agent"): void {
+function openRoomMiniApp(root: HTMLElement, rt: AppRuntime, tab: RightLabTab): void {
   if (tab === "agent") {
     rt.activeModuleId = "modul-20";
-  } else if (rt.activeModuleId !== "modul-6" && rt.activeModuleId !== "modul-16") {
+  } else if (tab === "osint" && rt.activeModuleId !== "modul-6" && rt.activeModuleId !== "modul-16") {
     rt.activeModuleId = "modul-6";
   }
   switchAppView(root, rt, "learn");
-  switchRightTab(root, rt, tab);
+  openOrSwitchRightTab(root, rt, tab);
   if (window.innerWidth <= 860) switchMobilePane(root, rt, "lab");
 }
 
 function refreshMiniApps(root: HTMLElement, rt: AppRuntime): void {
   const osintEl = root.querySelector("#view-osint") as HTMLElement | null;
   const agentEl = root.querySelector("#view-agent") as HTMLElement | null;
+  const vsiteEl = root.querySelector("#view-vsite") as HTMLElement | null;
 
   if (osintEl && rt.activeRightTab === "osint") {
     renderOsintMiniApp(
@@ -570,13 +705,36 @@ function refreshMiniApps(root: HTMLElement, rt: AppRuntime): void {
         if (unlockedFlag) {
           rt.roomState.flagFeedback = {
             ok: true,
-            text: `Agentic AI Guardrail teruji! ${unlockedFlag} otomatis tercatat (+130 XP)!`
+            text: `Agentic AI Guardrail teruji! ${unlockedFlag} otomatis tercatat (+160 XP)!`
           };
         }
         saveProgress(rt);
         updateHeaderStats(rt);
         refreshMiniApps(root, rt);
       },
+      () => refreshMiniApps(root, rt)
+    );
+  }
+  if (vsiteEl && rt.activeRightTab.startsWith("site-")) {
+    renderInteractiveViewSite(
+      vsiteEl,
+      rt.activeRightTab as ViewSiteKind,
+      rt.state,
+      rt.viewSitesUi,
+      rt.bridge,
+      (unlockedFlag) => {
+        rt.bridge.recordActivity(toLocalIsoDate());
+        rt.state = rt.bridge.getState();
+        if (unlockedFlag) {
+          rt.roomState.flagFeedback = {
+            ok: true,
+            text: `View Site Selesai! ${unlockedFlag} otomatis tercatat!`
+          };
+        }
+        saveProgress(rt);
+        updateHeaderStats(rt);
+      },
+      (flag) => submitFlagGlobal(root, rt, flag),
       () => refreshMiniApps(root, rt)
     );
   }
@@ -604,6 +762,14 @@ function refreshActiveViews(root: HTMLElement, rt: AppRuntime): void {
           rt.state = rt.bridge.getState();
           saveProgress(rt);
           refreshActiveViews(root, rt);
+        },
+        onCompleteRecap: (tier, score) => {
+          const fb = rt.bridge.completeRecap(tier, score);
+          rt.bridge.recordActivity(toLocalIsoDate());
+          rt.state = rt.bridge.getState();
+          if (fb.ok) saveProgress(rt);
+          updateHeaderStats(rt);
+          return fb;
         }
       },
       () => refreshActiveViews(root, rt)
@@ -628,7 +794,7 @@ function refreshActiveViews(root: HTMLElement, rt: AppRuntime): void {
         rt.roomState.flagFeedback = { ok: res.ok, text: res.message };
         saveProgress(rt);
         switchAppView(root, rt, "learn");
-        switchRightTab(root, rt, "terminal");
+        openOrSwitchRightTab(root, rt, "terminal");
         if (window.innerWidth <= 860) switchMobilePane(root, rt, "lab");
         window.setTimeout(() => rt.terminal?.runProgrammatic("scan"), 70);
       },
@@ -645,7 +811,39 @@ function refreshActiveViews(root: HTMLElement, rt: AppRuntime): void {
     });
   } else if (rt.activeView === "learn") {
     const learnEl = root.querySelector("#pane-learn") as HTMLElement;
-    renderLearnRoomPane(learnEl, rt.state, rt.activeModuleId, rt.roomState, {
+    const echoDock = root.querySelector("#echo-dock-col") as HTMLElement;
+    const echoFloat = root.querySelector("#echo-float-slot") as HTMLElement;
+    const shell3 = root.querySelector("#room-3col-shell") as HTMLElement;
+    shell3.classList.toggle("echo-docked", rt.echoUi.mode === "docked");
+
+    renderEchoTutor(
+      echoDock,
+      echoFloat,
+      rt.echoUi,
+      rt.activeModuleId,
+      rt.lastCmd,
+      rt.lastOut,
+      rt.bridge,
+      {
+        onOpenViewSite: (site) => {
+          openOrSwitchRightTab(root, rt, site);
+          if (window.innerWidth <= 860) switchMobilePane(root, rt, "lab");
+        },
+        onRunCommand: (cmd) => {
+          openOrSwitchRightTab(root, rt, "terminal");
+          rt.terminal?.runProgrammatic(cmd);
+        },
+        onUiChange: () => {
+          refreshActiveViews(root, rt);
+          window.setTimeout(() => {
+            rt.terminal?.fit();
+            rt.hardwareLabRoom?.resize();
+          }, 40);
+        }
+      }
+    );
+
+    renderLearnRoomPane(learnEl, rt.state, rt.activeModuleId, rt.roomState, rt.splitVisible, {
       onBackToDashboard: () => switchAppView(root, rt, "dashboard"),
       onSelectModule: (id) => openModuleInRoom(root, rt, id),
       onToggleBookmark: (id) => {
@@ -665,7 +863,7 @@ function refreshActiveViews(root: HTMLElement, rt: AppRuntime): void {
         rt.bridge.markTaskComplete(`${id}:t2`, toLocalIsoDate());
         rt.state = rt.bridge.getState();
         saveProgress(rt);
-        switchRightTab(root, rt, "terminal");
+        openOrSwitchRightTab(root, rt, "terminal");
         if (window.innerWidth <= 860) switchMobilePane(root, rt, "lab");
         rt.terminal?.runProgrammatic(cmd);
       },
@@ -685,32 +883,53 @@ function refreshActiveViews(root: HTMLElement, rt: AppRuntime): void {
         }
         refreshActiveViews(root, rt);
       },
-      onSubmitFlag: (flag) => {
-        const fb = submitFlagGlobal(root, rt, flag);
-        rt.roomState.flagFeedback = { ok: fb.ok, text: fb.message };
+      onAnswerGuided: (qid, answer) => {
+        const fb = rt.bridge.answerGuidedQuestion(qid, answer);
+        rt.bridge.recordActivity(toLocalIsoDate());
+        rt.state = rt.bridge.getState();
         if (fb.ok) {
-          sfx.playPowerBoot();
+          sfx.playSnap();
+          saveProgress(rt);
         } else {
           sfx.playError();
         }
+        updateHeaderStats(rt);
+        return fb;
+      },
+      onSubmitFlag: (flag) => {
+        const fb = submitFlagGlobal(root, rt, flag);
+        rt.roomState.flagFeedback = { ok: fb.ok, text: fb.message };
+        if (fb.ok) sfx.playPowerBoot();
+        else sfx.playError();
         refreshActiveViews(root, rt);
       },
-      onAskMentor: (id) => {
+      onOpenEchoTutor: () => {
         sfx.playClick();
-        rt.roomState.mentorReply = rt.bridge.getMentorAdvice(id, rt.lastCmd, rt.lastOut);
+        rt.echoUi.mode = rt.echoUi.mode === "docked" ? "minimized" : "docked";
         refreshActiveViews(root, rt);
+        window.setTimeout(() => {
+          rt.terminal?.fit();
+          rt.hardwareLabRoom?.resize();
+        }, 40);
       },
       onOpenLab3D: (scId) => {
-        switchRightTab(root, rt, "hardware");
+        openOrSwitchRightTab(root, rt, "hardware");
         if (scId) rt.hardwareLabRoom?.setActiveScenario(scId);
       },
-      onOpenOsintMiniApp: () => switchRightTab(root, rt, "osint"),
-      onOpenAiSandbox: () => switchRightTab(root, rt, "agent"),
-      onOpenBuilder: () => switchRightTab(root, rt, "builder"),
+      onOpenViewSite: (site) => {
+        sfx.playClick();
+        openOrSwitchRightTab(root, rt, site);
+        if (window.innerWidth <= 860) switchMobilePane(root, rt, "lab");
+      },
+      onOpenOsintMiniApp: () => openOrSwitchRightTab(root, rt, "osint"),
+      onOpenAiSandbox: () => openOrSwitchRightTab(root, rt, "agent"),
+      onOpenBuilder: () => openOrSwitchRightTab(root, rt, "builder"),
+      onToggleSplitView: () => toggleSplitView(root, rt),
       onOpenGlossaryTerm: (entry, anchor) => showGlossaryPopover(entry, anchor),
       onUiRefresh: () => refreshActiveViews(root, rt)
     });
     refreshMiniApps(root, rt);
+    renderBottomDock(root, rt);
   } else if (rt.activeView === "profile") {
     const profEl = root.querySelector("#view-profile") as HTMLElement;
     renderProfileView(profEl, rt.state, {
@@ -764,7 +983,7 @@ function updateHeaderStats(rt: AppRuntime): void {
   const badge = document.getElementById("xp-badge");
   const streakEl = document.getElementById("streak-pill");
   const totalFlags =
-    rt.state.modules.reduce((acc, m) => acc + m.flags.length, 0) + ACADEMY_BONUS_FLAGS;
+    rt.state.modules.reduce((acc, m) => acc + m.flags.length, 0) + BONUS_FLAGS_COUNT;
   const rank = getRankTitle(rt.state.progress.xp);
   if (badge) {
     badge.textContent = `${rt.state.progress.xp} XP · ${rt.state.progress.solved_flags.length}/${totalFlags} FLAG`;

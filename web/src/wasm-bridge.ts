@@ -2,8 +2,15 @@ import initWasm, { WasmLabSession } from "./wasm-pkg/siberpress_wasm.js";
 import type {
   AgentChatReply,
   CommandOutput,
+  CryptoTransformResult,
   CustomLabConfig,
+  DnsQueryResult,
+  EchoReply,
+  ForensicsInspectResult,
+  HttpSimResult,
+  LanSimResult,
   MentorResponse,
+  MiniCodeResult,
   SimpleFeedback,
   SlotValidationResult,
   UiStateSnapshot
@@ -41,6 +48,16 @@ export class LabBridge {
     return JSON.parse(this.session.answer_quiz_json(quizId, selectedIndex)) as SimpleFeedback;
   }
 
+  answerGuidedQuestion(qid: string, answer: string): SimpleFeedback {
+    return JSON.parse(
+      this.session.answer_guided_question_json(qid, answer)
+    ) as SimpleFeedback;
+  }
+
+  completeRecap(tierNum: number, scorePct: number): SimpleFeedback {
+    return JSON.parse(this.session.complete_recap_json(tierNum, scorePct)) as SimpleFeedback;
+  }
+
   installHardwarePart(
     scenarioId: string,
     slotId: string,
@@ -61,6 +78,52 @@ export class LabBridge {
 
   runAgentChat(prompt: string): AgentChatReply {
     return JSON.parse(this.session.run_agent_chat_json(prompt)) as AgentChatReply;
+  }
+
+  runDnsSite(rtype: string, sub: string, dom: string): DnsQueryResult {
+    return JSON.parse(this.session.run_dns_site_json(rtype, sub, dom)) as DnsQueryResult;
+  }
+
+  runHttpSite(
+    method: string,
+    path: string,
+    hk: string,
+    hv: string,
+    cookie: string
+  ): HttpSimResult {
+    return JSON.parse(
+      this.session.run_http_site_json(method, path, hk, hv, cookie)
+    ) as HttpSimResult;
+  }
+
+  runLanSite(mode: string, broken: boolean, target: string): LanSimResult {
+    return JSON.parse(this.session.run_lan_site_json(mode, broken, target)) as LanSimResult;
+  }
+
+  runForensicsSite(filename: string): ForensicsInspectResult {
+    return JSON.parse(this.session.run_forensics_site_json(filename)) as ForensicsInspectResult;
+  }
+
+  runCryptoSite(mode: string, text: string, shift: number): CryptoTransformResult {
+    return JSON.parse(
+      this.session.run_crypto_site_json(mode, text, shift)
+    ) as CryptoTransformResult;
+  }
+
+  runMiniCodeSite(lang: string, code: string): MiniCodeResult {
+    return JSON.parse(this.session.run_mini_code_site_json(lang, code)) as MiniCodeResult;
+  }
+
+  runEchoTutor(
+    moduleId: string,
+    persona: string,
+    userPrompt: string,
+    lastCmd: string,
+    lastOut: string
+  ): EchoReply {
+    return JSON.parse(
+      this.session.run_echo_tutor_json(moduleId, persona, userPrompt, lastCmd, lastOut)
+    ) as EchoReply;
   }
 
   toggleBookmark(moduleId: string): boolean {

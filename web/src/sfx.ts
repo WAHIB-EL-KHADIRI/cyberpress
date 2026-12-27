@@ -2,12 +2,15 @@
 class SoundEngine {
   private ctx: AudioContext | null = null;
   public enabled = true;
+  public volume = 0.8;
 
   private ensureContext(): AudioContext | null {
-    if (!this.enabled) return null;
+    if (!this.enabled || this.volume <= 0.01) return null;
     try {
       if (!this.ctx) {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
       }
@@ -28,7 +31,7 @@ class SoundEngine {
     osc.type = "triangle";
     osc.frequency.setValueAtTime(520, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(280, ctx.currentTime + 0.045);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.setValueAtTime(0.09 * this.volume, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
     osc.connect(gain).connect(ctx.destination);
     osc.start();
@@ -47,7 +50,7 @@ class SoundEngine {
       const gain = ctx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now + offset);
-      gain.gain.setValueAtTime(0.11, now + offset);
+      gain.gain.setValueAtTime(0.12 * this.volume, now + offset);
       gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
       osc.connect(gain).connect(ctx.destination);
       osc.start(now + offset);
@@ -64,7 +67,7 @@ class SoundEngine {
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(175, now);
     osc.frequency.linearRampToValueAtTime(125, now + 0.18);
-    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.setValueAtTime(0.09 * this.volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
@@ -81,7 +84,7 @@ class SoundEngine {
       const gain = ctx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-      gain.gain.setValueAtTime(0.11, now + idx * 0.09);
+      gain.gain.setValueAtTime(0.12 * this.volume, now + idx * 0.09);
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.24);
       osc.connect(gain).connect(ctx.destination);
       osc.start(now + idx * 0.09);
