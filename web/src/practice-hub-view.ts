@@ -646,7 +646,7 @@ function bindPracticeEvents(
       const sc = state.practice_hub.tabletops.find((t) => t.id === ui.ttScenarioId);
       const round = sc?.rounds[ui.ttRoundIdx];
       const choice = round?.choices.find((c) => c.id === btn.dataset.ttChoice);
-      if (!sc || !choice) return;
+      if (!sc || !round || !choice) return;
       ui.ttSecurity = Math.max(0, Math.min(100, ui.ttSecurity + choice.security_delta));
       ui.ttBusiness = Math.max(0, Math.min(100, ui.ttBusiness + choice.business_delta));
       ui.ttCompliance = Math.max(0, Math.min(100, ui.ttCompliance + choice.compliance_delta));
