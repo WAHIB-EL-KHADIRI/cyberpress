@@ -438,12 +438,20 @@ impl LabSession {
     pub fn submit_flag(&mut self, raw_flag: &str) -> (bool, String, u32) {
         let candidate = raw_flag.trim();
 
+        let mut matched: Option<(String, String, u32)> = None;
         for module in &self.modules {
             for mission in &module.flags {
                 if mission.expected_flag == candidate {
-                    return self.award_flag(&mission.id, &mission.title, mission.xp);
+                    matched = Some((mission.id.clone(), mission.title.clone(), mission.xp));
+                    break;
                 }
             }
+            if matched.is_some() {
+                break;
+            }
+        }
+        if let Some((id, title, xp)) = matched {
+            return self.award_flag(&id, &title, xp);
         }
 
         // Practice Simulators, Mini-Apps, Recent Threats & Network Labs flags
@@ -516,11 +524,14 @@ impl LabSession {
             }
         }
 
+        let mut matched_custom: Option<(String, String)> = None;
         if let Some(custom) = &self.network.custom_lab
             && custom.flag.trim() == candidate
         {
             let id = format!("custom-{}", custom.title.to_lowercase().replace(' ', "-"));
-            let title = custom.title.clone();
+            matched_custom = Some((id, custom.title.clone()));
+        }
+        if let Some((id, title)) = matched_custom {
             return self.award_flag(&id, &title, 100);
         }
 
