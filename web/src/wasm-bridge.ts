@@ -1,5 +1,6 @@
 import initWasm, { WasmLabSession } from "./wasm-pkg/siberpress_wasm.js";
 import type {
+  AgentChatReply,
   CommandOutput,
   CustomLabConfig,
   MentorResponse,
@@ -52,6 +53,14 @@ export class LabBridge {
 
   powerOnHardware(scenarioId: string): SlotValidationResult {
     return JSON.parse(this.session.power_on_hardware_json(scenarioId)) as SlotValidationResult;
+  }
+
+  launchNetworkLab(networkId: string): SimpleFeedback {
+    return JSON.parse(this.session.launch_network_lab_json(networkId)) as SimpleFeedback;
+  }
+
+  runAgentChat(prompt: string): AgentChatReply {
+    return JSON.parse(this.session.run_agent_chat_json(prompt)) as AgentChatReply;
   }
 
   toggleBookmark(moduleId: string): boolean {

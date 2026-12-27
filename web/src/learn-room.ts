@@ -6,6 +6,7 @@ export interface LearnRoomState {
   mentorReply: MentorResponse | null;
   hintLevelByModule: Record<string, number>;
   quizFeedback: Record<string, { ok: boolean; text: string }>;
+  warmupAnswerByModule: Record<string, { picked: boolean; ok: boolean }>;
   flagFeedback: { ok: boolean; text: string } | null;
 }
 
@@ -19,9 +20,151 @@ export interface LearnRoomHandlers {
   onSubmitFlag: (flag: string) => void;
   onAskMentor: (moduleId: string) => void;
   onOpenLab3D: (scenarioId?: string) => void;
+  onOpenOsintMiniApp: () => void;
+  onOpenAiSandbox: () => void;
   onOpenBuilder: () => void;
   onOpenGlossaryTerm: (entry: GlossaryEntry, anchorEl: HTMLElement) => void;
   onUiRefresh: () => void;
+}
+
+interface ModulePedagogyExtra {
+  warmupStatement: string;
+  warmupTruth: boolean;
+  warmupWhy: string;
+  tableTitle: string;
+  tableHeaders: [string, string, string];
+  tableRows: [string, string, string][];
+}
+
+function getModulePedagogy(modNum: number): ModulePedagogyExtra {
+  switch (modNum) {
+    case 0:
+      return {
+        warmupStatement:
+          "Data di RAM akan tetap tersimpan permanen meskipun listrik laptop diputus total.",
+        warmupTruth: false,
+        warmupWhy:
+          "Salah! RAM bersifat volatile (sementara seperti meja kerja), sedangkan SSD/NVMe menyimpan data permanen."
+      ,
+        tableTitle: "Perbandingan Cepat: Stack vs Heap",
+        tableHeaders: ["Aspek", "Stack", "Heap"],
+        tableRows: [
+          ["Kecepatan", "Sangat cepat (LIFO)", "Lebih fleksibel, perlu alokasi"],
+          ["Ukuran Data", "Tetap saat kompilasi", "Dinamis (Vec, String)"],
+          ["Peran di Rust", "Otomatis bersih saat keluar scope", "Dijaga aturan Ownership"]
+        ]
+      };
+    case 1:
+      return {
+        warmupStatement:
+          "DNS berfungsi menerjemahkan nama domain ramah manusia menjadi alamat IP angka.",
+        warmupTruth: true,
+        warmupWhy:
+          "Benar! Tanpa DNS, kita harus menghafal angka IP seperti 104.18.x.x setiap kali membuka situs.",
+        tableTitle: "Perbandingan: Domain Langsung vs Akses IP Shared",
+        tableHeaders: ["Aspek", "Via Nama Domain", "Via IP Langsung"],
+        tableRows: [
+          ["Host Header", "Jelas menunjuk situs tujuan", "Kosong / ambigu di CDN"],
+          ["Sertifikat TLS", "Valid (Gembok HTTPS)", "Not Secure / Mismatch"],
+          ["Cloudflare", "Lolos ke origin server", "Error 1003 Direct IP Access"]
+        ]
+      };
+    case 2:
+      return {
+        warmupStatement:
+          "UDP selalu melakukan 3-Way Handshake sebelum mengirim paket agar 100% bebas kehilangan data.",
+        warmupTruth: false,
+        warmupWhy:
+          "Salah! TCP yang memakai 3-Way Handshake (SYN, SYN-ACK, ACK). UDP cepat tanpa jabat tangan untuk DNS/video call.",
+        tableTitle: "Perbandingan Protokol: TCP vs UDP",
+        tableHeaders: ["Aspek", "TCP (Andal)", "UDP (Cepat)"],
+        tableRows: [
+          ["Handshake", "3-Way Handshake wajib", "Connectionless (langsung kirim)"],
+          ["Contoh Port", "SSH (22), HTTPS (443)", "DNS (53), Streaming / Gaming"],
+          ["Firewall", "Bisa difilter stateful", "Rawan spoofing bila tanpa aturan"]
+        ]
+      };
+    case 3:
+      return {
+        warmupStatement:
+          "Status kode HTTP 403 berarti permintaan dipahami server tetapi aksesnya ditolak karena tidak berizin.",
+        warmupTruth: true,
+        warmupWhy:
+          "Benar! 403 Forbidden menolak akses, sementara 404 artinya sumber daya tidak ditemukan.",
+        tableTitle: "Perbandingan: HTTP vs HTTPS vs WebSocket",
+        tableHeaders: ["Protokol", "Keamanan", "Pola Komunikasi"],
+        tableRows: [
+          ["HTTP (80)", "Teks polos (rawan sadap)", "Request -> Response satu arah"],
+          ["HTTPS (443)", "Terenkripsi TLS/SSL", "Request -> Response aman"],
+          ["WSS", "Terenkripsi TLS", "Full-duplex real-time (terminal/chat)"]
+        ]
+      };
+    case 12:
+    case 13:
+    case 14:
+      return {
+        warmupStatement:
+          "Rust membutuhkan Garbage Collector berjalan di latar belakang untuk membersihkan memori yang tidak terpakai.",
+        warmupTruth: false,
+        warmupWhy:
+          "Salah! Rust menggunakan sistem Ownership & Borrowing saat kompilasi sehingga bebas Garbage Collector sekaligus memory-safe.",
+        tableTitle: "Perbandingan: Rust Ownership vs Bahasa GC",
+        tableHeaders: ["Aspek", "Rust (Ownership)", "Bahasa dengan GC"],
+        tableRows: [
+          ["Jeda Latency", "Nol jeda stop-the-world", "Ada siklus pause GC"],
+          ["Keamanan Memori", "Dicek compiler sebelum jalan", "Dicek saat runtime"],
+          ["Ukuran WASM", "Sangat ramping & cepat", "Sering membawa runtime besar"]
+        ]
+      };
+    case 16:
+    case 17:
+      return {
+        warmupStatement:
+          "Base64 adalah algoritma enkripsi kriptografi yang aman untuk menyimpan password pengguna.",
+        warmupTruth: false,
+        warmupWhy:
+          "Salah! Base64 hanyalah encoding yang bisa dibalik siapa saja tanpa kunci. Password wajib di-hash dengan Argon2/bcrypt.",
+        tableTitle: "Perbandingan Wajib: Encoding vs Hashing vs Enkripsi",
+        tableHeaders: ["Teknik", "Bisa Dibalik?", "Kegunaan Utama"],
+        tableRows: [
+          ["Encoding (Base64)", "Ya, tanpa kunci", "Transport data teks aman"],
+          ["Hashing (Argon2/SHA)", "Tidak (satu arah)", "Verifikasi integritas & password"],
+          ["Enkripsi (AES/TLS)", "Ya, wajib punya kunci", "Kerahasiaan data transit & simpan"]
+        ]
+      };
+    case 18:
+    case 19:
+    case 20:
+      return {
+        warmupStatement:
+          "Dalam arsitektur Agentic AI, Guardrail & Inspector Trace membantu mencegah Prompt Injection memanggil tool berbahaya.",
+        warmupTruth: true,
+        warmupWhy:
+          "Benar! Memeriksa setiap delegasi Sub-Agent dan parameter tool JSON mencegah kebocoran rahasia maupun aksi liar.",
+        tableTitle: "Perbandingan Isolasi: Docker Container vs Firecracker MicroVM",
+        tableHeaders: ["Aspek", "Docker Container", "Firecracker MicroVM (Rust)"],
+        tableRows: [
+          ["Kernel OS", "Berbagi kernel host Linux", "Kernel terpisah via KVM"],
+          ["Isolasi Keamanan", "Baik (--cap-drop ALL)", "Sangat tinggi (multi-tenant)"],
+          ["Waktu Boot", "Milidetik", "~125 milidetik (ringan & aman)"]
+        ]
+      };
+    default:
+      return {
+        warmupStatement:
+          "Prinsip Learn-by-Building mewajibkan kita langsung mencoba perintah & memahami error nyata di sandbox terisolasi.",
+        warmupTruth: true,
+        warmupWhy:
+          "Benar! Melihat langsung paket jaringan, log SIEM, dan output terminal jauh lebih melekat daripada sekadar menghafal teori.",
+        tableTitle: "Perbandingan Peran Tim Siber: Red Team vs Blue Team",
+        tableHeaders: ["Aspek", "Red Team (Ofensif)", "Blue Team (Defensif)"],
+        tableRows: [
+          ["Fokus Utama", "Menemukan & menguji celah legal", "Deteksi SIEM, triase SOC, & patching"],
+          ["Alat Andalan", "Scanner, Curl, SiberScan, CTF", "Firewall, SIEM, Threat Hunt, Rust"],
+          ["Tujuan Akhir", "Buktikan risiko nyata secara etis", "Memperkuat ketahanan sistem"]
+        ]
+      };
+  }
 }
 
 export function renderLearnRoomPane(
@@ -39,6 +182,8 @@ export function renderLearnRoomPane(
   const completedTasks = new Set(state.progress.completed_tasks);
   const bookmarked = state.progress.bookmarked_modules.includes(mod.id);
   const hintCount = room.hintLevelByModule[mod.id] ?? 0;
+  const extra = getModulePedagogy(mod.number);
+  const warmup = room.warmupAnswerByModule[mod.id];
 
   const t1Done = completedTasks.has(`${mod.id}:t1`);
   const t2Done = completedTasks.has(`${mod.id}:t2`);
@@ -158,12 +303,66 @@ export function renderLearnRoomPane(
       </div>`
     : "";
 
+  const shortcutBtns: string[] = [];
+  if (mod.number === 0 || mod.number === 11) {
+    shortcutBtns.push(
+      `<button type="button" class="btn-outline accent-cobalt shortcut-btn" id="btn-open-3d-shortcut">⚙ BUKA LAB 3D COLD BOOT</button>`
+    );
+  }
+  if (mod.number === 1 || mod.number === 6 || mod.number === 16) {
+    shortcutBtns.push(
+      `<button type="button" class="btn-outline accent-cobalt shortcut-btn" id="btn-open-osint-shortcut">🔎 BUKA SIBERSCAN / CVE MINI-APP</button>`
+    );
+  }
+  if (mod.number === 19 || mod.number === 20) {
+    shortcutBtns.push(
+      `<button type="button" class="btn-outline accent-cobalt shortcut-btn" id="btn-open-ai-shortcut">🤖 BUKA AI AGENT + INSPECTOR</button>`
+    );
+  }
+  if (mod.number === 19) {
+    shortcutBtns.push(
+      `<button type="button" class="btn-outline shortcut-btn" id="btn-open-builder-shortcut">🛠 BUKA CUSTOM LAB BUILDER</button>`
+    );
+  }
   const extraLabShortcut =
-    mod.number === 0 || mod.number === 11
-      ? `<button type="button" class="btn-outline accent-cobalt shortcut-btn" id="btn-open-3d-shortcut">⚙ BUKA LAB 3D COLD BOOT SEKARANG</button>`
-      : mod.number === 19
-        ? `<button type="button" class="btn-outline accent-cobalt shortcut-btn" id="btn-open-builder-shortcut">🛠 BUKA CUSTOM LAB BUILDER</button>`
-        : "";
+    shortcutBtns.length > 0 ? `<div class="shortcut-row">${shortcutBtns.join("")}</div>` : "";
+
+  const cmpTableHtml = `
+    <div class="cmp-table-wrap">
+      <div class="cmp-table-title">📊 ${escapeHtml(extra.tableTitle)}</div>
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>${escapeHtml(extra.tableHeaders[0])}</th>
+            <th>${escapeHtml(extra.tableHeaders[1])}</th>
+            <th>${escapeHtml(extra.tableHeaders[2])}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${extra.tableRows
+            .map(
+              (r) =>
+                `<tr><td><strong>${escapeHtml(r[0])}</strong></td><td>${escapeHtml(r[1])}</td><td>${escapeHtml(r[2])}</td></tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
+    </div>`;
+
+  const warmupHtml = `
+    <div class="tf-warmup">
+      <span class="tf-kicker">⚡ PEMANASAN CEPAT (BENAR / SALAH)</span>
+      <p>${escapeHtml(extra.warmupStatement)}</p>
+      <div class="tf-btns">
+        <button type="button" class="btn-outline ${warmup?.picked === true ? "active-solid" : ""}" data-warmup="true">✓ BENAR</button>
+        <button type="button" class="btn-outline ${warmup?.picked === false ? "active-solid" : ""}" data-warmup="false">✕ SALAH</button>
+      </div>
+      ${
+        warmup
+          ? `<div class="quiz-fb ${warmup.ok ? "ok" : "err"}">${warmup.ok ? "✓ Tepat! " : "✕ Belum tepat — "}${escapeHtml(extra.warmupWhy)}</div>`
+          : ""
+      }
+    </div>`;
 
   pane.innerHTML = `
     <div class="room-top-nav">
@@ -203,11 +402,13 @@ export function renderLearnRoomPane(
     <div class="task-accordion">
       ${renderTaskCard(
         1,
-        "Konsep & Analogi Nyata",
+        "Konsep, Analogi & Tabel Perbandingan",
         t1Done,
         room.openTask === 1,
         `<div class="glossary-tip">💡 Kata bergaris bawah putus-putus bisa <strong>diklik</strong> untuk membuka Glosarium!</div>
          <div class="analogy-box">${renderParagraphs(mod.analogy_md, state.glossary)}</div>
+         ${cmpTableHtml}
+         ${warmupHtml}
          <div class="task-foot">
            <button type="button" class="btn-primary" id="btn-complete-t1">
              ${t1Done ? "✓ SUDAH PAHAM — LANJUT TASK 2 →" : "✓ SAYA PAHAM — LANJUT TASK 2 →"}
@@ -217,10 +418,17 @@ export function renderLearnRoomPane(
 
       ${renderTaskCard(
         2,
-        "Eksperimen Langsung di Terminal / Lab 3D",
+        "Eksperimen Langsung di Terminal / Mini-App / Lab 3D",
         t2Done,
         room.openTask === 2,
-        `<p class="task-intro">Klik salah satu perintah di bawah untuk langsung menjalankannya di terminal Rust WASM, atau ketik manual sambil melihat animasi paket!</p>
+        `<div class="todo-box">
+           <strong>Yang Perlu Kamu Lakukan:</strong>
+           <ol>
+             <li>Klik minimal 1 perintah eksperimen di bawah (atau ketik langsung di terminal kanan).</li>
+             <li>Amati warna animasi paket di peta 2D (Hijau lolos, Merah diblokir firewall, Kuning IDS).</li>
+             <li>Jika ada tombol Mini-App / Lab 3D di bawah, coba eksplorasi juga untuk bonus pemahaman!</li>
+           </ol>
+         </div>
          <div class="exp-list">${expChipsHtml}</div>
          ${extraLabShortcut}
          <div class="task-foot">
@@ -244,7 +452,15 @@ export function renderLearnRoomPane(
         `Misi Praktik & Verifikasi Flag (${mod.flags.filter((f) => solvedFlags.has(f.id)).length}/${mod.flags.length})`,
         t4Done,
         room.openTask === 4,
-        `<div class="mission-stack">${missionsHtml}</div>
+        `<div class="todo-box">
+           <strong>Langkah Menyelesaikan Misi Flag:</strong>
+           <ol>
+             <li>Jalankan investigasi di panel kanan (Terminal WASM / Lab 3D / Mini-App) sampai menemukan kode <code>FLAG{...}</code>.</li>
+             <li>Salin kode flag persis sesuai format kotak di bawah lalu tekan <strong>KIRIM FLAG</strong>.</li>
+             <li>Buntu? Buka Progressive Hints bertahap atau klik <strong>TANYA MENTOR</strong>!</li>
+           </ol>
+         </div>
+         <div class="mission-stack">${missionsHtml}</div>
          <form class="flag-form" id="flag-form">
            <input type="text" id="flag-input" placeholder="${escapeAttr(mod.flags[0]?.flag_pattern ?? "FLAG{...}")}" autocomplete="off" />
            <button type="submit" class="btn-primary">KIRIM FLAG</button>
@@ -277,7 +493,7 @@ export function renderLearnRoomPane(
     </div>
 
     <footer class="legal-footer">
-      <strong>Legal &amp; Sandbox:</strong> Seluruh simulasi SiberPress v2.0 berjalan 100% lokal di browser via Rust WASM (0 byte dikirim keluar, 0 limit jam, 0 paywall).
+      <strong>Legal &amp; Sandbox:</strong> Seluruh simulasi SiberPress v3.0 berjalan 100% lokal di browser via Rust WASM (0 byte dikirim keluar, 0 limit jam, 0 paywall).
     </footer>
   `;
 
@@ -304,7 +520,17 @@ export function renderLearnRoomPane(
   });
 
   pane.querySelector("#btn-open-3d-shortcut")?.addEventListener("click", () => handlers.onOpenLab3D("pc-desktop"));
+  pane.querySelector("#btn-open-osint-shortcut")?.addEventListener("click", handlers.onOpenOsintMiniApp);
+  pane.querySelector("#btn-open-ai-shortcut")?.addEventListener("click", handlers.onOpenAiSandbox);
   pane.querySelector("#btn-open-builder-shortcut")?.addEventListener("click", handlers.onOpenBuilder);
+
+  pane.querySelectorAll<HTMLButtonElement>("[data-warmup]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const picked = btn.dataset.warmup === "true";
+      room.warmupAnswerByModule[mod.id] = { picked, ok: picked === extra.warmupTruth };
+      handlers.onUiRefresh();
+    });
+  });
 
   pane.querySelectorAll<HTMLButtonElement>("[data-jump-mod]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -353,7 +579,6 @@ export function renderLearnRoomPane(
     handlers.onUiRefresh();
   });
 
-  // Inline clickable glossary terms!
   pane.querySelectorAll<HTMLButtonElement>(".glossary-term").forEach((btn) => {
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -391,7 +616,6 @@ function renderParagraphs(md: string, glossary: GlossaryEntry[]): string {
 }
 
 function formatRichText(raw: string, glossary: GlossaryEntry[]): string {
-  // First format inline code & markdown bold/italic safely
   const codeTokens: string[] = [];
   let text = escapeHtml(raw).replace(/`([^`]+)`/g, (_m, inner: string) => {
     const idx = codeTokens.length;
@@ -403,7 +627,6 @@ function formatRichText(raw: string, glossary: GlossaryEntry[]): string {
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>");
 
-  // Auto-link glossary terms cleanly without touching HTML tags or code tokens
   const sorted = [...glossary].sort((a, b) => b.term.length - a.term.length);
   const parts = text.split(/(<[^>]+>|@@CODE\d+@@)/g);
   for (let i = 0; i < parts.length; i++) {
@@ -418,7 +641,7 @@ function formatRichText(raw: string, glossary: GlossaryEntry[]): string {
           re,
           `<button type="button" class="glossary-term" data-term="${escapeAttr(g.term)}">$1</button>`
         );
-        break; // At most 1 glossary highlight per text fragment to keep editorial readability super clean
+        break;
       }
     }
     parts[i] = linked;

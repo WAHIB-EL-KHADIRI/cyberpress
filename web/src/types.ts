@@ -164,6 +164,194 @@ export interface MentorResponse {
   suggested_command: string | null;
 }
 
+export interface RoadmapNode {
+  id: string;
+  track: string;
+  track_color: string;
+  level_label: string;
+  title: string;
+  subtitle: string;
+  cert_badge: string | null;
+  est_hours: string;
+  outcomes: string[];
+  sections: string[];
+  linked_module_id: string;
+  linked_practice: string | null;
+}
+
+export interface NetworkLabCard {
+  id: string;
+  title: string;
+  difficulty: string;
+  machines: number;
+  duration_min: number;
+  summary: string;
+  tags: string[];
+  target_ip: string;
+  custom_flag: string;
+}
+
+export interface RecentThreatCard {
+  id: string;
+  cve_id: string;
+  title: string;
+  severity: string;
+  age_label: string;
+  summary: string;
+  mitigation: string;
+  terminal_cmd: string;
+  expected_flag: string;
+}
+
+export interface ScanHostRecord {
+  ip: string;
+  hostname: string;
+  country: string;
+  org: string;
+  port: number;
+  service: string;
+  banner: string;
+  note: string;
+}
+
+export interface DetectSample {
+  filename: string;
+  sha256: string;
+  malicious_count: number;
+  total_engines: number;
+  verdict: string;
+  behavior: string;
+}
+
+export interface CveRecord {
+  cve_id: string;
+  cvss: string;
+  product: string;
+  summary: string;
+  fix: string;
+}
+
+export interface LearnHubSnapshot {
+  roadmap: RoadmapNode[];
+  networks: NetworkLabCard[];
+  recent_threats: RecentThreatCard[];
+  scan_hosts: ScanHostRecord[];
+  detect_samples: DetectSample[];
+  cve_records: CveRecord[];
+}
+
+export interface CtfChallenge {
+  id: string;
+  title: string;
+  team: string;
+  difficulty: string;
+  xp: number;
+  prompt: string;
+  hint: string;
+  starter_cmd: string;
+  flag_pattern: string;
+}
+
+export interface SocAlert {
+  id: string;
+  timestamp: string;
+  severity: string;
+  alert_type: string;
+  title: string;
+  source_ip: string;
+  target_asset: string;
+  siem_log: string;
+  expected_verdict: string;
+  expected_mitre: string;
+  expected_action: string;
+  explanation: string;
+}
+
+export interface CisoIncident {
+  id: string;
+  zone: string;
+  title: string;
+  description: string;
+  expected_role: string;
+}
+
+export interface HuntingStageOption {
+  id: string;
+  label: string;
+  mitre: string;
+  log_evidence: string;
+}
+
+export interface ThreatHuntScenario {
+  id: string;
+  title: string;
+  tlp: string;
+  summary: string;
+  hypothesis: string;
+  host_iocs: string[];
+  network_iocs: string[];
+  siem_logs: string[];
+  stage1_options: HuntingStageOption[];
+  stage2_options: HuntingStageOption[];
+  stage3_options: HuntingStageOption[];
+  correct_stage1: string;
+  correct_stage2: string;
+  correct_stage3: string;
+  hypothesis_proven: boolean;
+  flag: string;
+}
+
+export interface TabletopChoice {
+  id: string;
+  label: string;
+  security_delta: number;
+  business_delta: number;
+  compliance_delta: number;
+  outcome: string;
+}
+
+export interface TabletopRound {
+  round_num: number;
+  inject_from: string;
+  situation: string;
+  choices: TabletopChoice[];
+}
+
+export interface TabletopScenario {
+  id: string;
+  title: string;
+  subtitle: string;
+  role: string;
+  rounds: TabletopRound[];
+  flag: string;
+}
+
+export interface AgentTraceStep {
+  actor: string;
+  action: string;
+  tool_name: string | null;
+  payload_json: string;
+  guardrail_status: string;
+}
+
+export interface AgentChatReply {
+  response_text: string;
+  attack_detected: boolean;
+  unlocked_flag: string | null;
+  trace: AgentTraceStep[];
+}
+
+export interface PracticeHubSnapshot {
+  challenges: CtfChallenge[];
+  soc_alerts: SocAlert[];
+  soc_assets: string[];
+  soc_playbooks: string[];
+  ciso_roles: string[];
+  ciso_incidents: CisoIncident[];
+  hunt_scenario: ThreatHuntScenario;
+  tabletops: TabletopScenario[];
+}
+
 export interface ProgressSnapshot {
   xp: number;
   solved_flags: string[];
@@ -182,6 +370,8 @@ export interface UiStateSnapshot {
   hardware_scenarios: HardwareScenario[];
   glossary: GlossaryEntry[];
   badges: BadgeInfo[];
+  learn_hub: LearnHubSnapshot;
+  practice_hub: PracticeHubSnapshot;
 }
 
 export interface SimpleFeedback {

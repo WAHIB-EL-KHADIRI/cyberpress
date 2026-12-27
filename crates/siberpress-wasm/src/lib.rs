@@ -1,4 +1,4 @@
-//! WebAssembly (`wasm-bindgen`) entry point for **SiberPress v2.0**.
+//! WebAssembly (`wasm-bindgen`) entry point for **SiberPress v3.0 — Full Academy Edition**.
 
 use serde::Serialize;
 use siberpress_sim::LabSession;
@@ -73,6 +73,28 @@ impl WasmLabSession {
 
     pub fn power_on_hardware_json(&mut self, scenario_id: &str) -> String {
         let res = self.inner.power_on_hardware(scenario_id);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn launch_network_lab_json(&mut self, network_id: &str) -> String {
+        match self.inner.launch_network_lab(network_id) {
+            Ok(message) => serde_json::to_string(&SimpleFeedback {
+                ok: true,
+                message,
+                xp_gained: 0,
+            })
+            .unwrap_or_else(|_| "{}".to_string()),
+            Err(message) => serde_json::to_string(&SimpleFeedback {
+                ok: false,
+                message,
+                xp_gained: 0,
+            })
+            .unwrap_or_else(|_| "{}".to_string()),
+        }
+    }
+
+    pub fn run_agent_chat_json(&mut self, prompt: &str) -> String {
+        let res = self.inner.run_agent_chat(prompt);
         serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
     }
 
