@@ -18,7 +18,8 @@ Whether you fix a typo, improve 3D hardware models, add a new language translati
 
 ## Ways to Contribute
 
-- **Fix Bugs & Polish UI:** Check open issues labeled [`good first issue`](https://github.com/wwerrss/cyberpress/labels/good%20first%20issue) or [`help wanted`](https://github.com/wwerrss/cyberpress/labels/help%20wanted).
+- **Browse the Public Roadmap:** Track planned releases (4.3 -> 5.0) on the **[CyberPress Public Roadmap](https://github.com/users/wwerrss/projects/2)**.
+- **Fix Bugs & Polish UI:** Check open issues labeled [good first issue](https://github.com/wwerrss/cyberpress/labels/good%20first%20issue) or [help wanted](https://github.com/wwerrss/cyberpress/labels/help%20wanted).
 - **Add Translations (i18n):** Help expand `web/src/i18n.ts` and localization bundles beyond English and Indonesian!
 - **Design New Labs & Scenarios:** Add new SOC triage alerts, Threat Hunting timelines, Tabletop exercises, CTF challenges, or 3D Cold Boot hardware scenarios inside `crates/cyberpress-sim/src/`.
 - **Improve Accessibility & Mobile UX:** Enhance keyboard navigation, screen-reader labels, and small-screen layouts.

@@ -83,6 +83,7 @@ npm run dev
 > **Volunteer-Only Project:** CyberPress is a 100% free, non-commercial, volunteer-driven open-source project. All contributions are unpaid (no paid bounties, commissions, or commercial solicitations).
 
 - Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, testing commands, and PR guidelines.
+- Explore the live **[CyberPress Public Roadmap](https://github.com/users/wwerrss/projects/2)** (Kanban Board, By Milestone & Good First Issues views).
 - Browse **[good first issue](https://github.com/wwerrss/cyberpress/labels/good%20first%20issue)** or **[help wanted](https://github.com/wwerrss/cyberpress/labels/help%20wanted)** to pick up your first task.
 - Review our **[Code of Conduct](CODE_OF_CONDUCT.md)** and **[Security Policy](SECURITY.md)**.
 
