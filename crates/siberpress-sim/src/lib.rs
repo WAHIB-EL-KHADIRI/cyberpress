@@ -143,7 +143,9 @@ impl LabSession {
             self.progress.bookmarked_modules.remove(module_id);
             false
         } else {
-            self.progress.bookmarked_modules.insert(module_id.to_string());
+            self.progress
+                .bookmarked_modules
+                .insert(module_id.to_string());
             true
         }
     }

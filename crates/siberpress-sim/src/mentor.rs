@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::curriculum::LearningModule;
 use crate::ProgressSnapshot;
+use crate::curriculum::LearningModule;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GlossaryEntry {
@@ -211,21 +211,26 @@ pub fn compute_badges(modules: &[LearningModule], progress: &ProgressSnapshot) -
             id: "badge-3d-all".into(),
             title: "Master Lab 3D (4/4)".into(),
             icon: "◈".into(),
-            description: "Berhasil merakit & menyalakan keempat Lab 3D (PC, Jaringan, Rack, Forensik).".into(),
+            description:
+                "Berhasil merakit & menyalakan keempat Lab 3D (PC, Jaringan, Rack, Forensik)."
+                    .into(),
             unlocked: hw_count == 4,
         },
         BadgeInfo {
             id: "badge-rust".into(),
             title: "Rustacean WASM".into(),
             icon: "🦀".into(),
-            description: "Menuntaskan seluruh Tingkat 4 (Rust, Ownership, WASM, & SQL/Axum).".into(),
+            description: "Menuntaskan seluruh Tingkat 4 (Rust, Ownership, WASM, & SQL/Axum)."
+                .into(),
             unlocked: tier_done(4),
         },
         BadgeInfo {
             id: "badge-owasp".into(),
             title: "Cyber Defender".into(),
             icon: "🔐".into(),
-            description: "Menuntaskan seluruh Tingkat 5 (Kripto, OWASP Red+Blue, & Docker/Firecracker).".into(),
+            description:
+                "Menuntaskan seluruh Tingkat 5 (Kripto, OWASP Red+Blue, & Docker/Firecracker)."
+                    .into(),
             unlocked: tier_done(5),
         },
         BadgeInfo {
@@ -258,7 +263,10 @@ pub fn mentor_advice(
         };
     }
 
-    if lower_out.contains("filtered/blocked") && lower_cmd.contains("22") && !lower_cmd.contains("2220") {
+    if lower_out.contains("filtered/blocked")
+        && lower_cmd.contains("22")
+        && !lower_cmd.contains("2220")
+    {
         return MentorResponse {
             title: "Paket Merah Mental di Firewall!".into(),
             advice: "Port 22 (SSH standar) memang sengaja diblokir Firewall UFW supaya terhindar dari brute-force. Coba pindai dulu server `10.10.2.50` untuk mencari pintu SSH alternatif yang terbuka!".into(),
@@ -266,7 +274,9 @@ pub fn mentor_advice(
         };
     }
 
-    if lower_out.contains("filtered/blocked") && (lower_cmd.contains("80") || lower_cmd.contains("http://")) {
+    if lower_out.contains("filtered/blocked")
+        && (lower_cmd.contains("80") || lower_cmd.contains("http://"))
+    {
         return MentorResponse {
             title: "Web Port 80 Sedang Salah Blokir".into(),
             advice: "Ini misi Blue Team! Admin sebelumnya tidak sengaja memblokir port 80 dan lupa menutup Telnet 23 yang berbahaya. Perbaiki dua aturan firewall itu lewat `ufw` lalu uji ulang web-nya!".into(),

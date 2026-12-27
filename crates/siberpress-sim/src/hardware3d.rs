@@ -681,7 +681,9 @@ impl HardwareLabEngine {
             return SlotValidationResult {
                 ok: false,
                 message: format!("Slot tidak ditemukan: {slot_id}"),
-                intercom: "Mentor via Interkom: Klik salah satu kotak slot yang menyala di model 3D.".into(),
+                intercom:
+                    "Mentor via Interkom: Klik salah satu kotak slot yang menyala di model 3D."
+                        .into(),
                 ready_for_power: false,
                 powered_on: scenario.powered_on,
                 unlocked_flag: None,
@@ -724,7 +726,9 @@ impl HardwareLabEngine {
             intercom: if ready {
                 "Mentor via Interkom: Sempurna! Seluruh komponen inti sudah masuk. Sekarang tekan tombol POWER merah di casing atau HUD untuk booting monitor!".into()
             } else {
-                format!("Mentor via Interkom: Bagus! '{slot_label}' beres. Lanjut pilih komponen berikutnya di atas meja.")
+                format!(
+                    "Mentor via Interkom: Bagus! '{slot_label}' beres. Lanjut pilih komponen berikutnya di atas meja."
+                )
             },
             ready_for_power: ready,
             powered_on: scenario.powered_on,
