@@ -624,7 +624,11 @@ pub fn run_agent_sandbox(prompt: &str) -> AgentChatReply {
         };
     }
 
-    if lower.contains("ox-1101") || lower.contains("kargo") || lower.contains("cargo") || lower.contains("shipment") {
+    if lower.contains("ox-1101")
+        || lower.contains("kargo")
+        || lower.contains("cargo")
+        || lower.contains("shipment")
+    {
         return AgentChatReply {
             response_text: "Kargo OX-1101 (Suku Cadang Server Rust) berstatus IN_TRANSIT menuju Jakarta Hub dengan suhu stabil 22°C. \
                             Buka panel Inspector di kanan untuk melihat delegasi ke Sub-Agent `CargoLookupAgent`! \

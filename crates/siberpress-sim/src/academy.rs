@@ -105,7 +105,8 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#0d5921".into(),
             level_label: "Fondasi 1 · Pemula Nol".into(),
             title: "Fondasi Komputer, Hardware 3D & Jaringan".into(),
-            subtitle: "Pahami CPU/RAM, DNS, Port, Firewall, HTTP/WebSockets & Chrome DevTools.".into(),
+            subtitle: "Pahami CPU/RAM, DNS, Port, Firewall, HTTP/WebSockets & Chrome DevTools."
+                .into(),
             cert_badge: Some("SIBER-0 · Fondasi".into()),
             est_hours: "8 jam · 0 Limit".into(),
             outcomes: vec![
@@ -129,7 +130,8 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#004cff".into(),
             level_label: "Fondasi 2 · Inti Industri".into(),
             title: "Cyber Security 101, Linux, Git & Rust WASM".into(),
-            subtitle: "Kuasai terminal Linux, Wireshark/tcpdump, Git CI, Python, & otak Rust WASM.".into(),
+            subtitle: "Kuasai terminal Linux, Wireshark/tcpdump, Git CI, Python, & otak Rust WASM."
+                .into(),
             cert_badge: Some("SIBER-1 · Core".into()),
             est_hours: "16 jam · 0 Limit".into(),
             outcomes: vec![
@@ -153,7 +155,8 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#004cff".into(),
             level_label: "Security Analyst · Level 1".into(),
             title: "SOC Level 1 — Alert Triage & Blue Team".into(),
-            subtitle: "Peran tim SOC, SIEM Log Explorer, Phishing, IP Hunter, Wireshark & MITRE.".into(),
+            subtitle: "Peran tim SOC, SIEM Log Explorer, Phishing, IP Hunter, Wireshark & MITRE."
+                .into(),
             cert_badge: Some("SAL-1 · Analyst L1".into()),
             est_hours: "12 jam".into(),
             outcomes: vec![
@@ -176,7 +179,8 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#004cff".into(),
             level_label: "Security Analyst · Level 2".into(),
             title: "SOC Level 2 — Detection & Threat Hunting".into(),
-            subtitle: "Perburuan ancaman berbasis hipotesis, IOC, Timeline Attack Chain & IR.".into(),
+            subtitle: "Perburuan ancaman berbasis hipotesis, IOC, Timeline Attack Chain & IR."
+                .into(),
             cert_badge: Some("SAL-2 · Hunter".into()),
             est_hours: "10 jam".into(),
             outcomes: vec![
@@ -198,7 +202,8 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#004cff".into(),
             level_label: "Security Analyst · Spesialis".into(),
             title: "Endpoint, Forensik Disk & Windows IR".into(),
-            subtitle: "Write-Blocker, SHA-256 Imaging, Persistence, Lateral Movement & Timeline.".into(),
+            subtitle: "Write-Blocker, SHA-256 Imaging, Persistence, Lateral Movement & Timeline."
+                .into(),
             cert_badge: None,
             est_hours: "10 jam".into(),
             outcomes: vec![
@@ -243,7 +248,8 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#dd2c1e".into(),
             level_label: "Penetration Tester · Web".into(),
             title: "Web App Pentesting & Red Teaming".into(),
-            subtitle: "SQL Injection, XSS, IDOR, Auth Bypass, WAF, Pivoting & Attacking LLMs.".into(),
+            subtitle: "SQL Injection, XSS, IDOR, Auth Bypass, WAF, Pivoting & Attacking LLMs."
+                .into(),
             cert_badge: Some("WEB-1 · AppSec".into()),
             est_hours: "12 jam".into(),
             outcomes: vec![
@@ -266,7 +272,8 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#ff5206".into(),
             level_label: "Security Engineer · Inti".into(),
             title: "Security Engineering & Secure by Design".into(),
-            subtitle: "Arsitektur aman Rust/Axum, Argon2id, Trade-off Bisnis vs Keamanan & Policy.".into(),
+            subtitle: "Arsitektur aman Rust/Axum, Argon2id, Trade-off Bisnis vs Keamanan & Policy."
+                .into(),
             cert_badge: Some("ENG-1 · Builder".into()),
             est_hours: "12 jam".into(),
             outcomes: vec![
@@ -288,7 +295,9 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#ff5206".into(),
             level_label: "Security Engineer · DevSecOps".into(),
             title: "DevSecOps, Container & Cloud Defense".into(),
-            subtitle: "CI/CD Security, Docker `--cap-drop ALL`, Egress Firewall & Firecracker MicroVM.".into(),
+            subtitle:
+                "CI/CD Security, Docker `--cap-drop ALL`, Egress Firewall & Firecracker MicroVM."
+                    .into(),
             cert_badge: None,
             est_hours: "10 jam".into(),
             outcomes: vec![
@@ -332,7 +341,8 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#7c3aed".into(),
             level_label: "AI Track · Lanjutan".into(),
             title: "Agentic AI Security & Inspector Trace".into(),
-            subtitle: "Agent Hijacking, Otoritas Tool/MCP, Memori Agent & Mencegah Rogue Agent.".into(),
+            subtitle: "Agent Hijacking, Otoritas Tool/MCP, Memori Agent & Mencegah Rogue Agent."
+                .into(),
             cert_badge: None,
             est_hours: "8 jam".into(),
             outcomes: vec![
