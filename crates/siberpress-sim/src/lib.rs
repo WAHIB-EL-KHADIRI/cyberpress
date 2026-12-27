@@ -553,7 +553,9 @@ impl LabSession {
             return (
                 false,
                 if is_en {
-                    format!("Rewind Recap score {score_pct}% — score at least 60% to claim bonus XP!")
+                    format!(
+                        "Rewind Recap score {score_pct}% — score at least 60% to claim bonus XP!"
+                    )
                 } else {
                     format!("Skor Rewind Recap {score_pct}% — minimal 60% untuk klaim bonus XP!")
                 },
