@@ -8,6 +8,14 @@ Whether you fix a typo, improve 3D hardware models, add a new language translati
 
 ---
 
+## Volunteer & Non-Commercial Policy
+
+> **100% Volunteer Open-Source (No Paid Bounties):** CyberPress is a free, non-commercial, community-driven educational project released under the MIT License. All contributions are **strictly voluntary and unpaid** — we do not offer paid bounties, fixed-price commissions, or cryptocurrency/cash compensation. Please do not post paid service pitches or commercial solicitations in Issues or Pull Requests.
+>
+> *(Bahasa Indonesia: CyberPress adalah proyek open-source edukasi yang 100% gratis dan bersifat **sukarela tanpa bayaran/bounty**. Penawaran jasa berbayar atau promosi komersial tidak diterima.)*
+
+---
+
 ## Ways to Contribute
 
 - **Fix Bugs & Polish UI:** Check open issues labeled [`good first issue`](https://github.com/wwerrss/cyberpress/labels/good%20first%20issue) or [`help wanted`](https://github.com/wwerrss/cyberpress/labels/help%20wanted).
