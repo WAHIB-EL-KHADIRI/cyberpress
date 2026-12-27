@@ -907,7 +907,7 @@ pub fn simulate_forensics_inspect(filename: &str) -> ForensicsInspectResult {
         "ransom-letter.pdf" => ForensicsInspectResult {
             filename: "ransom-letter.pdf".into(),
             cli_cmd: "pdfinfo ransom-letter.pdf".into(),
-            terminal_output: "Title:          Catatan Tebusan Kucing Lab\nAuthor:         Kuro Shadow\nCreator:        LibreOffice Writer 7.6\nProducer:       SiberPDF Engine\nCreationDate:   Sat Dec 26 21:14:05 2026 WIB\nPages:          1\nEncrypted:      no".into(),
+            terminal_output: "Title:          Catatan Tebusan Kucing Lab\nAuthor:         Kuro Shadow\nCreator:        LibreOffice Writer 7.6\nProducer:       CyberPDF Engine\nCreationDate:   Sat Dec 26 21:14:05 2026 WIB\nPages:          1\nEncrypted:      no".into(),
             metadata_pairs: vec![
                 ("Author".into(), "Kuro Shadow".into()),
                 ("Creator".into(), "LibreOffice Writer 7.6".into()),

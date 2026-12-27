@@ -107,7 +107,7 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             title: "Fondasi Komputer, Hardware 3D & Jaringan".into(),
             subtitle: "Pahami CPU/RAM, DNS, Port, Firewall, HTTP/WebSockets & Chrome DevTools."
                 .into(),
-            cert_badge: Some("SIBER-0 · Fondasi".into()),
+            cert_badge: Some("CYBER-0 · Foundations".into()),
             est_hours: "8 jam · 0 Limit".into(),
             outcomes: vec![
                 "Merakit PC & perangkat jaringan di Cold Boot 3D tanpa salah komponen".into(),
@@ -132,7 +132,7 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             title: "Cyber Security 101, Linux, Git & Rust WASM".into(),
             subtitle: "Kuasai terminal Linux, Wireshark/tcpdump, Git CI, Python, & otak Rust WASM."
                 .into(),
-            cert_badge: Some("SIBER-1 · Core".into()),
+            cert_badge: Some("CYBER-1 · Core".into()),
             est_hours: "16 jam · 0 Limit".into(),
             outcomes: vec![
                 "Mengoperasikan Linux CLI, pipe, grep, chmod & audit log SSH".into(),
