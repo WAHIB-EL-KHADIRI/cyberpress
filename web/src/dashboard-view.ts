@@ -216,8 +216,8 @@ function renderDashboardInner(
         <section class="dash-hero">
           <div class="dash-hero-copy">
             <span class="tier-kicker">${t(
-              "SIBERPRESS v4.1 · OPEN-SOURCE ACADEMY · 100% FREE · 0 PAYWALL",
-              "SIBERPRESS v4.1 · AKADEMI OPEN-SOURCE · 100% GRATIS · 0 PAYWALL"
+              "CYBERPRESS v4.2 · OPEN-SOURCE ACADEMY · 100% FREE · 0 PAYWALL",
+              "CYBERPRESS v4.2 · AKADEMI OPEN-SOURCE · 100% GRATIS · 0 PAYWALL"
             )}</span>
             <h1>${
               lang === "en"
@@ -317,7 +317,7 @@ function renderDashboardInner(
 
         <div class="side-card cert-teaser">
           <span class="tier-kicker">${t("SKILL RADAR & CERTIFICATE", "RADAR SKILL & SERTIFIKAT")}</span>
-          <h4>${lang === "en" ? "<em>SiberPress</em> Profile &amp; Certificate" : "Profil &amp; Sertifikat <em>SiberPress</em>"}</h4>
+          <h4>${lang === "en" ? "<em>CyberPress</em> Profile &amp; Certificate" : "Profil &amp; Sertifikat <em>CyberPress</em>"}</h4>
           <p>${t(
             `Explore your <strong>Hexagonal Skill Matrix Radar</strong>, badge collection, and download your PNG certificate for <strong>${escapeHtml(state.progress.learner_name)}</strong>!`,
             `Lihat <strong>Skill Matrix Radar Heksagonal</strong>, koleksi badges, dan unduh sertifikat atas nama <strong>${escapeHtml(state.progress.learner_name)}</strong>!`

@@ -73,12 +73,12 @@ export function createInitialViewSitesState(): ViewSitesUiState {
     phishMsg: null,
     cryptoTab: "crypto",
     cryptoMode: "caesar_dec",
-    cryptoText: "VLEHUSUHVV",
+    cryptoText: "FBEHUSUHVV",
     cryptoShift: 3,
     cryptoResult: null,
     codeLang: "python",
     codeSource:
-      '# Mini Cybersecurity Python Script\ntarget = "siberpress.lab"\nprint("Scanning authorized target: " + target)\nprint("Connection status: SAFE")',
+      '# Mini Cybersecurity Python Script\ntarget = "cyberpress.lab"\nprint("Scanning authorized target: " + target)\nprint("Connection status: SAFE")',
     codeResult: null
   };
 }
@@ -157,7 +157,7 @@ function renderDnsSite(
             .join("")}
         </select>
         <input type="text" id="vs-dns-sub" value="${escapeAttr(ui.dnsSub)}" placeholder="${t("subdomain (e.g. shop, www, @)", "subdomain (cth: shop, www, @)")}" />
-        <span class="vs-domain-pill">.siberpress.lab</span>
+        <span class="vs-domain-pill">.cyberpress.lab</span>
         <button type="submit" class="ma-claim-btn">${t("Send DNS Query ▶", "Kirim Permintaan DNS ▶")}</button>
       </form>
 
@@ -201,7 +201,7 @@ function renderDnsSite(
   `;
 
   const run = () => {
-    const r = bridge.runDnsSite(ui.dnsType, ui.dnsSub, "siberpress.lab");
+    const r = bridge.runDnsSite(ui.dnsType, ui.dnsSub, "cyberpress.lab");
     ui.dnsResult = r;
     if (r.unlocked_flag) sfx.playPowerBoot();
     else sfx.playSnap();
@@ -259,7 +259,7 @@ function renderHttpSite(
               .map((m) => `<option value="${m}" ${ui.httpMethod === m ? "selected" : ""}>${m}</option>`)
               .join("")}
           </select>
-          <span class="vs-domain-pill">https://siberpress.lab</span>
+          <span class="vs-domain-pill">https://cyberpress.lab</span>
           <input type="text" id="vs-http-path" value="${escapeAttr(ui.httpPath)}" placeholder="/admin" />
           <button type="submit" class="ma-claim-btn">${t("Send Request ▶", "Kirim Request ▶")}</button>
         </div>
@@ -800,11 +800,11 @@ function renderCryptoCodeSite(
       ui.codeSource =
         ui.codeLang === "rust"
           ? en
-            ? 'fn main() {\n    println!("Hello from SiberPress Rust WASM!");\n    println!("Ownership & Memory Safety: ACTIVE");\n}'
-            : 'fn main() {\n    println!("Halo dari SiberPress Rust WASM!");\n    println!("Ownership & Memory Safety: AKTIF");\n}'
+            ? 'fn main() {\n    println!("Hello from CyberPress Rust WASM!");\n    println!("Ownership & Memory Safety: ACTIVE");\n}'
+            : 'fn main() {\n    println!("Halo dari CyberPress Rust WASM!");\n    println!("Ownership & Memory Safety: AKTIF");\n}'
           : en
-            ? '# Mini Cybersecurity Python Script\ntarget = "siberpress.lab"\nprint("Scanning authorized target: " + target)\nprint("Connection status: SAFE")'
-            : '# Mini Proyek Python Cybersecurity\ntarget = "siberpress.lab"\nprint("Memindai target legal: " + target)\nprint("Status koneksi: AMAN")';
+            ? '# Mini Cybersecurity Python Script\ntarget = "cyberpress.lab"\nprint("Scanning authorized target: " + target)\nprint("Connection status: SAFE")'
+            : '# Mini Proyek Python Cybersecurity\ntarget = "cyberpress.lab"\nprint("Memindai target legal: " + target)\nprint("Status koneksi: AMAN")';
       ui.codeResult = null;
       onUiChange();
     });

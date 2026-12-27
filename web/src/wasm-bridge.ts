@@ -1,4 +1,4 @@
-import initWasm, { WasmLabSession } from "./wasm-pkg/siberpress_wasm.js";
+import initWasm, { WasmLabSession } from "./wasm-pkg/cyberpress_wasm.js";
 import {
   localizeAgentReply,
   localizeCryptoResult,

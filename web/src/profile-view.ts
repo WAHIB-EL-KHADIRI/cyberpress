@@ -111,7 +111,7 @@ export function renderProfileView(
     <div class="profile-shell">
       <div class="profile-header">
         <div>
-          <span class="tier-kicker">${t("LEARNER PROFILE, SKILL RADAR & CERTIFICATE v4.1", "PROFIL PEMBELAJAR, SKILL RADAR & SERTIFIKAT v4.1")}</span>
+          <span class="tier-kicker">${t("LEARNER PROFILE, SKILL RADAR & CERTIFICATE v4.2", "PROFIL PEMBELAJAR, SKILL RADAR & SERTIFIKAT v4.2")}</span>
           <h1>${escapeHtml(state.progress.learner_name)} — <em>${escapeHtml(rank)}</em></h1>
           <p class="article-subtitle">🔥 ${t("Streak", "Streak")} ${streak} ${t("days", "hari")} · ❄ ${state.progress.streak_freezes} Freeze · ${state.progress.xp} XP · ${solvedFlags.size}/43 ${t("Flags", "Flag")} · ${solvedQuizzes.size + state.progress.solved_guided.length} ${t("Solved", "Soal Tuntas")}</p>
         </div>
@@ -178,7 +178,7 @@ export function renderProfileView(
 
       <section class="cert-card">
         <div class="cert-border">
-          <div class="cert-kicker">SIBERPRESS OPEN-SOURCE ACADEMY · RUST WASM v4.1 EDITION</div>
+          <div class="cert-kicker">CYBERPRESS OPEN-SOURCE ACADEMY · RUST WASM v4.2 EDITION</div>
           <h2 class="cert-title">${lang === "en" ? "Certificate of <em>Completion</em>" : "Sertifikat <em>Penyelesaian</em>"}</h2>
           <p class="cert-sub">${t(
             "Awarded in recognition of self-directed hands-on mastery in IT, 3D Hardware, Networking, Linux, Rust & Cybersecurity to:",
@@ -220,7 +220,7 @@ export function renderProfileView(
   });
 
   container.querySelector("#btn-copy-badge")?.addEventListener("click", () => {
-    const md = `[![SiberPress v4.1](https://img.shields.io/badge/SiberPress-${encodeURIComponent(rank)}-${state.progress.xp}XP-004cff)](https://siberpress-lab.pages.dev)`;
+    const md = `[![CyberPress v4.2](https://img.shields.io/badge/CyberPress-${encodeURIComponent(rank)}-${state.progress.xp}XP-004cff)](https://cyberpress-lab.pages.dev)`;
     try {
       void navigator.clipboard?.writeText(md);
     } catch {
@@ -318,7 +318,7 @@ function downloadCertificatePng(
   ctx.textAlign = "center";
   ctx.fillStyle = "#ff5206";
   ctx.font = "600 18px monospace";
-  ctx.fillText("SIBERPRESS OPEN-SOURCE ACADEMY · 21 MODULES · RUST WASM v4.1", 600, 130);
+  ctx.fillText("CYBERPRESS OPEN-SOURCE ACADEMY · 21 MODULES · RUST WASM v4.2", 600, 130);
 
   ctx.fillStyle = "#121118";
   ctx.font = "700 62px Georgia, serif";
@@ -355,11 +355,11 @@ function downloadCertificatePng(
 
   ctx.fillStyle = "#0d5921";
   ctx.font = "600 16px monospace";
-  ctx.fillText("VERIFIED LOCALLY BY SIBERPRESS RUST WASM ENGINE v4.1 · MIT OPEN-SOURCE", 600, 650);
+  ctx.fillText("VERIFIED LOCALLY BY CYBERPRESS RUST WASM ENGINE v4.2 · MIT OPEN-SOURCE", 600, 650);
 
   const a = document.createElement("a");
   a.href = canvas.toDataURL("image/png");
-  a.download = `siberpress-certificate-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+  a.download = `cyberpress-certificate-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
   a.click();
 }
 

@@ -1,12 +1,15 @@
 export type Lang = "en" | "id";
 
-const STORAGE_LANG = "siberpress_lang_v1";
+const STORAGE_LANG = "cyberpress_lang_v1";
+const LEGACY_STORAGE_LANG = "siberpress_lang_v1";
 
 let currentLang: Lang = loadInitialLang();
 
 function loadInitialLang(): Lang {
   try {
-    const saved = window.localStorage.getItem(STORAGE_LANG);
+    const saved =
+      window.localStorage.getItem(STORAGE_LANG) ??
+      window.localStorage.getItem(LEGACY_STORAGE_LANG);
     if (saved === "id" || saved === "en") return saved;
   } catch {
     // Ignore storage errors in private browsing
@@ -33,8 +36,8 @@ export function setLang(lang: Lang): void {
     document.documentElement.lang = lang;
     document.title =
       lang === "en"
-        ? "SiberPress — Open-Source IT, Networking, 3D Hardware, Rust & Cybersecurity Lab"
-        : "SiberPress — Lab Editorial IT, Jaringan, Hardware 3D, Rust & Cybersecurity";
+        ? "CyberPress — Open-Source IT, Networking, 3D Hardware, Rust & Cybersecurity Lab"
+        : "CyberPress — Lab Editorial IT, Jaringan, Hardware 3D, Rust & Cybersecurity";
   }
 }
 

@@ -1,4 +1,4 @@
-//! Pure-Rust interactive simulation engine for **SiberPress v4.1 — Global Open-Source Bilingual Edition**.
+//! Pure-Rust interactive simulation engine for **CyberPress v4.2 — Global Open-Source Bilingual Edition**.
 //! Compiles cleanly to native targets (`cargo test`) and to `wasm32-unknown-unknown`.
 
 pub mod academy;
@@ -679,7 +679,7 @@ impl LabSession {
             ),
             (
                 "miniapp-osint",
-                "Search Skills: SiberScan & SiberDetect",
+                "Search Skills: CyberScan & CyberDetect",
                 "FLAG{SEARCH_SKILLS_OSINT_PRO}",
                 110,
             ),
@@ -936,12 +936,12 @@ mod tests {
         assert!(s.progress.solved_flags.contains("miniapp-agentic-ai"));
 
         // Guided underscore-masked question verification
-        let (ok, _, xp) = s.answer_guided_question("gq-m1-cname", "cdn-edge.siberpress.id");
+        let (ok, _, xp) = s.answer_guided_question("gq-m1-cname", "cdn-edge.cyberpress.dev");
         assert!(ok);
         assert_eq!(xp, 25);
 
         // Interactive View Sites unlock flags cleanly
-        let dns = s.run_dns_site("TXT", "@", "siberpress.lab");
+        let dns = s.run_dns_site("TXT", "@", "cyberpress.lab");
         assert!(dns.unlocked_flag.is_some());
         assert!(s.progress.solved_flags.contains("site-dns-master"));
 

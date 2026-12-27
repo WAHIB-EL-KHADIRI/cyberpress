@@ -1,15 +1,20 @@
 [package]
-name = "siberpress-sim"
+name = "cyberpress-wasm"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Pure-Rust virtual Linux shell, simulated TCP/UDP network & firewall, hardware slot validator, and curriculum engine"
+description = "WebAssembly bindings exposing CyberPress simulation engine to the browser"
 
 [lints]
 workspace = true
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
+cyberpress-sim = { path = "../cyberpress-sim" }
+wasm-bindgen = "0.2"

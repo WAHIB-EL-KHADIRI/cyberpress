@@ -1,8 +1,8 @@
-//! WebAssembly (`wasm-bindgen`) entry point for **SiberPress v4.1 — Global Open-Source Bilingual Edition**.
+//! WebAssembly (`wasm-bindgen`) entry point for **CyberPress v4.2 — Global Open-Source Bilingual Edition**.
 
 use serde::Serialize;
-use siberpress_sim::LabSession;
-use siberpress_sim::network::CustomLabConfig;
+use cyberpress_sim::LabSession;
+use cyberpress_sim::network::CustomLabConfig;
 use wasm_bindgen::prelude::*;
 
 #[derive(Serialize)]

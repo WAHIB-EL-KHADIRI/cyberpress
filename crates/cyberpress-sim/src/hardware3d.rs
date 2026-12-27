@@ -445,7 +445,7 @@ impl HardwareLabEngine {
             monitor_boot_lines: vec![
                 "DATACENTER RACK 4U — TELEMETRY ONLINE".into(),
                 "UPS: 100% Sinewave | NAS: RAID-10 HEALTHY".into(),
-                "NODE-1U: siberpress-axum listening on :443".into(),
+                "NODE-1U: cyberpress-axum listening on :443".into(),
                 "FLAG UNLOCKED: FLAG{DATACENTER_RACK_ONLINE}".into(),
             ],
             theme: "rack".into(),

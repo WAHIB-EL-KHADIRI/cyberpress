@@ -260,7 +260,7 @@ export class CustomLabBuilder {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "siberpress-custom-lab.json";
+      a.download = "cyberpress-custom-lab.json";
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -268,8 +268,8 @@ export class CustomLabBuilder {
     this.container.querySelector("#cb-reset-btn")?.addEventListener("click", () => {
       this.onResetDefault();
       this.feedback = t(
-        "Topology restored to default SiberPress lab (`10.10.2.50`).",
-        "Topologi kembali ke jaringan lab default SiberPress (`10.10.2.50`)."
+        "Topology restored to default CyberPress lab (`10.10.2.50`).",
+        "Topologi kembali ke jaringan lab default CyberPress (`10.10.2.50`)."
       );
       this.feedbackOk = true;
       this.render();

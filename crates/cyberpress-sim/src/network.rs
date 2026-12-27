@@ -1,5 +1,5 @@
 //! Simulated virtual network, TCP/UDP port table, UFW ingress/egress firewall,
-//! and Custom Lab Builder injection for SiberPress v1.0.
+//! and Custom Lab Builder injection for CyberPress v1.0.
 
 use std::collections::BTreeMap;
 
@@ -160,10 +160,10 @@ impl VirtualNetwork {
         ];
 
         let mut dns_records = BTreeMap::new();
-        dns_records.insert("lab.siberpress.id".into(), "104.21.40.10".into());
+        dns_records.insert("lab.cyberpress.dev".into(), "104.21.40.10".into());
         dns_records.insert("srv-app.local".into(), "10.10.2.50".into());
         dns_records.insert("fw-gateway.local".into(), "10.10.2.1".into());
-        dns_records.insert("api.siberpress.local".into(), "10.10.2.50".into());
+        dns_records.insert("api.cyberpress.local".into(), "10.10.2.50".into());
 
         let mut services = BTreeMap::new();
         let defs = [
@@ -196,7 +196,7 @@ impl VirtualNetwork {
                 port: 80,
                 protocol: Protocol::Tcp,
                 service: "http".into(),
-                banner: "HTTP/1.1 200 OK — SiberPress Web Server".into(),
+                banner: "HTTP/1.1 200 OK — CyberPress Web Server".into(),
                 firewall: FirewallAction::Deny,
                 risk_note: "Web port 80 sedang salah blokir — perbaiki dengan `ufw allow 80/tcp`."
                     .into(),
@@ -214,7 +214,7 @@ impl VirtualNetwork {
                 protocol: Protocol::Tcp,
                 service: "ssh-alt".into(),
                 banner:
-                    "SSH-2.0-SiberPress_Lab — Akses lab legal berhasil! FLAG{PORT_2220_TCP_TERBUKA}"
+                    "SSH-2.0-CyberPress_Lab — Akses lab legal berhasil! FLAG{PORT_2220_TCP_TERBUKA}"
                         .into(),
                 firewall: FirewallAction::Allow,
                 risk_note: "Port SSH alternatif untuk eksperimen koneksi TCP.".into(),

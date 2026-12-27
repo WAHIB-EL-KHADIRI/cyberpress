@@ -24,7 +24,7 @@ impl Default for GitState {
             staged: Vec::new(),
             commits: vec![(
                 "a1b2c3d".into(),
-                "chore: initial SiberPress scaffold".into(),
+                "chore: initial CyberPress scaffold".into(),
             )],
         }
     }
@@ -342,7 +342,7 @@ pub fn handle_sql(query: &str) -> String {
             .into();
     }
     if lower.contains("show tables") {
-        return "TABEL DATABASE SIBERPRESS:\n  \
+        return "TABEL DATABASE CYBERPRESS:\n  \
                 1. users      (id, username, password_argon2, role)\n  \
                 2. progress   (user_id, module_id, xp, dynamic_flag_hash)\n  \
                 3. audit_logs (id, ip, event, created_at)"
@@ -379,7 +379,7 @@ pub fn handle_sql(query: &str) -> String {
 
 pub fn handle_cargo(args: &[&str]) -> String {
     match args.first().copied().unwrap_or("") {
-        "test" => "   Compiling siberpress-demo v0.1.0 (/home/student/project)\n\
+        "test" => "   Compiling cyberpress-demo v0.1.0 (/home/student/project)\n\
                    running 3 tests\n\
                    test tests::cek_struct_dan_enum ... ok\n\
                    test tests::cek_match_control_flow ... ok\n\
@@ -389,7 +389,7 @@ pub fn handle_cargo(args: &[&str]) -> String {
             .into(),
         "check" => {
             if args.contains(&"--fix-borrow") {
-                "    Checking siberpress-demo v0.1.0\n\
+                "    Checking cyberpress-demo v0.1.0\n\
                  [OK] Borrow checker lulus: `&pesan` dipinjam tanpa memindahkan Ownership.\n\
                  [OK] Async Tokio runtime (`#[tokio::main]`) + `tracing::info!` terverifikasi.\n\
                  Finished `dev` profile in 0.42s — 0 errors, 0 warnings.\n\n\
@@ -406,7 +406,7 @@ pub fn handle_cargo(args: &[&str]) -> String {
                     .into()
             }
         }
-        "clippy" => "    Checking siberpress-demo v0.1.0\n\
+        "clippy" => "    Checking cyberpress-demo v0.1.0\n\
                      Finished `dev` profile: 0 Clippy warnings, unsafe_code = \"forbid\"!"
             .into(),
         _ => {
@@ -419,8 +419,8 @@ pub fn handle_cargo(args: &[&str]) -> String {
 pub fn handle_wasm_pack(args: &[&str]) -> String {
     if args.first().copied() == Some("build") {
         "[INFO]: Checking for the Wasm target `wasm32-unknown-unknown`...\n\
-         [INFO]: Compiling `siberpress-wasm` to WebAssembly (--release, opt-level = \"s\")\n\
-         [INFO]: Running wasm-bindgen -> web/src/wasm-pkg/siberpress_wasm_bg.wasm (~110 kB gzip)\n\
+         [INFO]: Compiling `cyberpress-wasm` to WebAssembly (--release, opt-level = \"s\")\n\
+         [INFO]: Running wasm-bindgen -> web/src/wasm-pkg/cyberpress_wasm_bg.wasm (~110 kB gzip)\n\
          [OK] Sandbox Browser Verified: 0 raw socket, biaya server Rp 0, 0 limit jam!\n\n\
          Flag Modul 14 -> FLAG{RUST_WASM_ZERO_SERVER_COST}"
             .into()
@@ -588,7 +588,7 @@ pub fn handle_crypto(cmd: &str, args: &[&str]) -> String {
             let text = if args.len() > 1 {
                 args[1..].join(" ")
             } else {
-                "siberpress".to_string()
+                "cyberpress".to_string()
             };
             match algo {
                 "sha256" => {
@@ -603,7 +603,7 @@ pub fn handle_crypto(cmd: &str, args: &[&str]) -> String {
                     let digest = sha256_hex(format!("argon2id$salt${text}").as_bytes());
                     format!(
                         "Argon2id (Simulasi Memory-Hard Hash untuk Password):\n\
-                         $argon2id$v=19$m=19456,t=2,p=1$siberpress${}\n\
+                         $argon2id$v=19$m=19456,t=2,p=1$cyberpress${}\n\
                          Kenapa Argon2 untuk password? Sengaja lambat & butuh RAM agar tahan brute-force GPU!",
                         &digest[..32]
                     )
@@ -646,7 +646,7 @@ mod tests {
             sha256_hex(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
-        let enc = base64_encode(b"SiberPress Rust WASM");
-        assert_eq!(base64_decode(&enc).unwrap(), "SiberPress Rust WASM");
+        let enc = base64_encode(b"CyberPress Rust WASM");
+        assert_eq!(base64_decode(&enc).unwrap(), "CyberPress Rust WASM");
     }
 }

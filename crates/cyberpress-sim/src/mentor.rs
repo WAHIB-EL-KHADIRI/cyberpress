@@ -69,7 +69,7 @@ pub fn default_glossary() -> Vec<GlossaryEntry> {
         GlossaryEntry {
             term: "DNS".into(),
             title: "DNS (Domain Name System)".into(),
-            summary: "Sistem penerjemah nama domain manusia (lab.siberpress.id) menjadi IP Address (104.21.40.10) lewat UDP port 53.".into(),
+            summary: "Sistem penerjemah nama domain manusia (lab.cyberpress.dev) menjadi IP Address (104.21.40.10) lewat UDP port 53.".into(),
             analogy: "Buku kontak HP raksasa di internet.".into(),
         },
         GlossaryEntry {
@@ -235,7 +235,7 @@ pub fn compute_badges(modules: &[LearningModule], progress: &ProgressSnapshot) -
         },
         BadgeInfo {
             id: "badge-grandmaster".into(),
-            title: "Grandmaster SiberPress".into(),
+            title: "Grandmaster CyberPress".into(),
             icon: "♛".into(),
             description: "Menyelesaikan seluruh 21 Modul dari Nol hingga Produksi v2.0!".into(),
             unlocked: (1..=6).all(tier_done),
@@ -259,7 +259,7 @@ pub fn mentor_advice(
         return MentorResponse {
             title: "Kenapa Muncul Error 1003?".into(),
             advice: "Bagus banget kamu lihat error aslinya! IP `104.21.40.10` adalah Shared IP. Saat akses lewat IP polos, tidak ada Host Header sehingga proxy bingung mau buka situs yang mana. Sekarang coba akses pakai nama domain resminya!".into(),
-            suggested_command: Some("curl http://lab.siberpress.id".into()),
+            suggested_command: Some("curl http://lab.cyberpress.dev".into()),
         };
     }
 
@@ -334,7 +334,7 @@ pub fn mentor_advice(
     }
 
     MentorResponse {
-        title: "Mentor SiberPress Siap Membantu".into(),
+        title: "Mentor CyberPress Siap Membantu".into(),
         advice: "Pilih salah satu modul lalu ikuti Task 1 sampai Task 4. Kalau ketemu error di terminal, klik lagi tombol Mentor ini agar saya jelaskan penyebabnya!".into(),
         suggested_command: Some("help".into()),
     }

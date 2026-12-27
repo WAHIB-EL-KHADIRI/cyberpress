@@ -1,4 +1,4 @@
-//! SiberPress v4.0 Interactive View Sites, Per-Task Underscore-Masked Guided Questions,
+//! CyberPress v4.0 Interactive View Sites, Per-Task Underscore-Masked Guided Questions,
 //! Topic Rewind Recap, and 3-Column Dockable Echo AI Tutor (100% Offline Pure Rust WASM).
 
 use std::collections::BTreeSet;
@@ -160,9 +160,9 @@ pub fn default_guided_questions() -> Vec<GuidedQuestion> {
             id: "gq-m1-cname".into(),
             module_id: "modul-1".into(),
             task_num: 2,
-            prompt: "Di situs 'Cara Kerja DNS' sebelah kanan, apa target CNAME dari shop.siberpress.lab?".into(),
-            answer_mask: "________.__________.__".into(),
-            expected_answer: "cdn-edge.siberpress.id".into(),
+            prompt: "Di situs 'Cara Kerja DNS' sebelah kanan, apa target CNAME dari shop.cyberpress.lab?".into(),
+            answer_mask: "________.__________.___".into(),
+            expected_answer: "cdn-edge.cyberpress.dev".into(),
             hint: "Buka View Site 'Cara Kerja DNS', pilih tipe record 'CNAME', isi subdomain 'shop', lalu klik Kirim Permintaan DNS!".into(),
             linked_site_id: Some("site-dns".into()),
             xp: 25,
@@ -171,7 +171,7 @@ pub fn default_guided_questions() -> Vec<GuidedQuestion> {
             id: "gq-m1-mx".into(),
             module_id: "modul-1".into(),
             task_num: 2,
-            prompt: "Berapa angka prioritas (priority) untuk MX record domain siberpress.lab?".into(),
+            prompt: "Berapa angka prioritas (priority) untuk MX record domain cyberpress.lab?".into(),
             answer_mask: "__".into(),
             expected_answer: "10".into(),
             hint: "Atur tipe record ke 'MX' dan kosongkan subdomain (atau isi '@'), lalu klik Kirim Permintaan DNS.".into(),
@@ -182,7 +182,7 @@ pub fn default_guided_questions() -> Vec<GuidedQuestion> {
             id: "gq-m1-ip".into(),
             module_id: "modul-1".into(),
             task_num: 2,
-            prompt: "Apa alamat IPv4 (A record) untuk www.siberpress.lab?".into(),
+            prompt: "Apa alamat IPv4 (A record) untuk www.cyberpress.lab?".into(),
             answer_mask: "___.__.__.__".into(),
             expected_answer: "104.21.40.10".into(),
             hint: "Pilih tipe record 'A' dan isi subdomain 'www' pada situs Cara Kerja DNS.".into(),
@@ -275,10 +275,10 @@ pub fn default_guided_questions() -> Vec<GuidedQuestion> {
             id: "gq-m16-caesar".into(),
             module_id: "modul-16".into(),
             task_num: 2,
-            prompt: "Jika teks terenkripsi Caesar 'VLEHUSUHVV' digeser mundur 3 langkah (shift -3), kata apa yang muncul?".into(),
+            prompt: "Jika teks terenkripsi Caesar 'FBEHUSUHVV' digeser mundur 3 langkah (shift -3), kata apa yang muncul?".into(),
             answer_mask: "__________".into(),
-            expected_answer: "SIBERPRESS".into(),
-            hint: "Buka View Site 'Kripto & Code Runner', pilih Caesar Decode dengan shift 3 pada 'VLEHUSUHVV'.".into(),
+            expected_answer: "CYBERPRESS".into(),
+            hint: "Buka View Site 'Kripto & Code Runner', pilih Caesar Decode dengan shift 3 pada 'FBEHUSUHVV'.".into(),
             linked_site_id: Some("site-crypto".into()),
             xp: 30,
         },
@@ -329,7 +329,7 @@ pub fn default_recap_questions() -> Vec<RecapQuestion> {
             prompt: "Record DNS apa yang mengarahkan sebuah subdomain alias ke nama domain lain (bukan langsung ke IP)?".into(),
             options: vec!["A Record".into(), "CNAME Record".into(), "PTR Record".into()],
             correct_index: 1,
-            explanation: "CNAME (Canonical Name) membuat alias domain ke domain tujuan seperti shop.siberpress.lab -> cdn-edge.siberpress.id.".into(),
+            explanation: "CNAME (Canonical Name) membuat alias domain ke domain tujuan seperti shop.cyberpress.lab -> cdn-edge.cyberpress.dev.".into(),
         },
         RecapQuestion {
             id: "rc-t1-2".into(),
@@ -516,7 +516,7 @@ pub fn simulate_dns_query(record_type: &str, subdomain: &str, domain: &str) -> D
         rtype
     };
     let dom = if domain.trim().is_empty() {
-        "siberpress.lab".to_string()
+        "cyberpress.lab".to_string()
     } else {
         domain.trim().to_lowercase()
     };
@@ -544,7 +544,7 @@ pub fn simulate_dns_query(record_type: &str, subdomain: &str, domain: &str) -> D
         DnsHop {
             step: 3,
             node: "Root (.) -> TLD (.lab)".into(),
-            detail: "Root menunjuk TLD .lab -> TLD menunjuk Authoritative NS ns1.siberpress.lab."
+            detail: "Root menunjuk TLD .lab -> TLD menunjuk Authoritative NS ns1.cyberpress.lab."
                 .into(),
         },
         DnsHop {
@@ -556,22 +556,22 @@ pub fn simulate_dns_query(record_type: &str, subdomain: &str, domain: &str) -> D
 
     let (answers, explanation, unlocked_flag) = match (rtype.as_str(), sub.as_str()) {
         ("CNAME", "shop") => (
-            vec!["shop.siberpress.lab.  300  IN  CNAME  cdn-edge.siberpress.id.".into()],
-            "CNAME membuat alias 'shop.siberpress.lab' menunjuk ke server CDN 'cdn-edge.siberpress.id'. Masukkan jawaban ini di Soal Task 2!".into(),
+            vec!["shop.cyberpress.lab.  300  IN  CNAME  cdn-edge.cyberpress.dev.".into()],
+            "CNAME membuat alias 'shop.cyberpress.lab' menunjuk ke server CDN 'cdn-edge.cyberpress.dev'. Masukkan jawaban ini di Soal Task 2!".into(),
             None,
         ),
         ("TXT", "" | "@") => (
             vec![
-                "siberpress.lab.  300  IN  TXT  \"v=spf1 include:siberpress.lab ~all\"".into(),
-                "siberpress.lab.  300  IN  TXT  \"FLAG{DNS_VIEW_SITE_MASTER}\"".into(),
+                "cyberpress.lab.  300  IN  TXT  \"v=spf1 include:cyberpress.lab ~all\"".into(),
+                "cyberpress.lab.  300  IN  TXT  \"FLAG{DNS_VIEW_SITE_MASTER}\"".into(),
             ],
             "TXT record dipakai untuk verifikasi domain (SPF/DKIM) dan catatan teks! Kamu menemukan FLAG{DNS_VIEW_SITE_MASTER}!".into(),
             Some("FLAG{DNS_VIEW_SITE_MASTER}".into()),
         ),
         ("MX", "" | "@" | "mail") => (
             vec![
-                "siberpress.lab.  300  IN  MX  10 mail.siberpress.lab.".into(),
-                "siberpress.lab.  300  IN  MX  20 backup-mail.siberpress.lab.".into(),
+                "cyberpress.lab.  300  IN  MX  10 mail.cyberpress.lab.".into(),
+                "cyberpress.lab.  300  IN  MX  20 backup-mail.cyberpress.lab.".into(),
             ],
             "MX (Mail Exchange) memiliki angka prioritas — makin kecil angkanya (10), makin utama server emailnya!".into(),
             None,
@@ -631,13 +631,13 @@ pub fn simulate_http_request(
     if !ck.is_empty() {
         curl_parts.push(format!("-H \"Cookie: {ck}\""));
     }
-    curl_parts.push(format!("https://siberpress.lab{clean_path}"));
+    curl_parts.push(format!("https://cyberpress.lab{clean_path}"));
     let cli_curl = curl_parts.join(" ");
 
     let mut req_lines = vec![
         format!("{m} {clean_path} HTTP/1.1"),
-        "Host: siberpress.lab".to_string(),
-        "User-Agent: SiberPress-MiniBrowser/4.0".to_string(),
+        "Host: cyberpress.lab".to_string(),
+        "User-Agent: CyberPress-MiniBrowser/4.0".to_string(),
     ];
     if !hk.is_empty() && !hv.is_empty() {
         req_lines.push(format!("{hk}: {hv}"));
@@ -660,7 +660,7 @@ pub fn simulate_http_request(
                 200,
                 "OK",
                 None,
-                "Selamat datang di Portal Web SiberPress! Coba akses /admin, lakukan POST /login untuk melihat Set-Cookie, atau kirim GET /admin dengan Cookie: role=admin!".into(),
+                "Selamat datang di Portal Web CyberPress! Coba akses /admin, lakukan POST /login untuk melihat Set-Cookie, atau kirim GET /admin dengan Cookie: role=admin!".into(),
                 None,
             ),
             ("POST", "/login") => (
@@ -714,7 +714,7 @@ pub fn simulate_http_request(
 
     let mut res_lines = vec![
         format!("HTTP/1.1 {status_code} {status_text}"),
-        "Server: SiberPress-Axum/4.0".to_string(),
+        "Server: CyberPress-Axum/4.0".to_string(),
         "Content-Type: text/plain; charset=utf-8".to_string(),
     ];
     for h in &sec_headers {
@@ -967,14 +967,14 @@ pub fn simulate_crypto_transform(mode: &str, text: &str, shift: i32) -> CryptoTr
         "caesar_dec" => {
             let rev = (26 - norm_shift) % 26;
             let out = caesar_shift(text, rev);
-            let unlocked = if out.to_uppercase().contains("SIBERPRESS") {
+            let unlocked = if out.to_uppercase().contains("CYBERPRESS") {
                 Some("FLAG{KRIPTO_CIPHER_TERBONGKAR}".into())
             } else {
                 None
             };
             (
                 out,
-                format!("Setiap huruf A-Z digeser mundur -{norm_shift} posisi. Coba dekripsi 'VLEHUSUHVV' dengan shift 3!"),
+                format!("Setiap huruf A-Z digeser mundur -{norm_shift} posisi. Coba dekripsi 'FBEHUSUHVV' dengan shift 3!"),
                 unlocked,
             )
         }
@@ -1037,7 +1037,7 @@ pub fn simulate_mini_code(lang: &str, code: &str) -> MiniCodeResult {
             return MiniCodeResult {
                 ok: false,
                 lang: "rust".into(),
-                stdout: "error[E0601]: `main` function not found in crate `siberpress_snippet`"
+                stdout: "error[E0601]: `main` function not found in crate `cyberpress_snippet`"
                     .into(),
                 note: "Setiap program Rust executable wajib memiliki fungsi `fn main() { ... }`!"
                     .into(),
@@ -1057,7 +1057,7 @@ pub fn simulate_mini_code(lang: &str, code: &str) -> MiniCodeResult {
                 .push("(Program Rust terkompilasi bersih tanpa warning — 0 output stdout)".into());
         }
         let has_flag =
-            lower.contains("siberpress") || lower.contains("rust") || lower.contains("hello");
+            lower.contains("cyberpress") || lower.contains("rust") || lower.contains("hello");
         if has_flag {
             lines_out.push("[OK] Cargo Check + Run Lulus! FLAG{CODE_RUNNER_MINI_OK}".into());
         }
@@ -1095,7 +1095,7 @@ pub fn simulate_mini_code(lang: &str, code: &str) -> MiniCodeResult {
             return MiniCodeResult {
                 ok: false,
                 lang: "python".into(),
-                stdout: "Tip: Gunakan print(\"Halo SiberPress!\") untuk mencetak output.".into(),
+                stdout: "Tip: Gunakan print(\"Halo CyberPress!\") untuk mencetak output.".into(),
                 note: "Belum ada pemanggilan fungsi print(...) pada skrip Python-mu.".into(),
                 unlocked_flag: None,
             };
@@ -1151,7 +1151,7 @@ pub fn echo_tutor_reply_lang(
     } else {
         mod_opt
             .map(|m| format!("Modul {}: {}", m.number, m.title))
-            .unwrap_or_else(|| "Ruang Belajar SiberPress".into())
+            .unwrap_or_else(|| "Ruang Belajar CyberPress".into())
     };
 
     let (persona_name, tone_prefix) = if is_en {
@@ -1373,9 +1373,9 @@ mod tests {
         assert_eq!(snap.recap_questions.len(), 8);
         assert_eq!(snap.phishing_cases.len(), 2);
 
-        let dns_cname = simulate_dns_query("CNAME", "shop", "siberpress.lab");
-        assert!(dns_cname.answers[0].contains("cdn-edge.siberpress.id"));
-        let dns_txt = simulate_dns_query("TXT", "@", "siberpress.lab");
+        let dns_cname = simulate_dns_query("CNAME", "shop", "cyberpress.lab");
+        assert!(dns_cname.answers[0].contains("cdn-edge.cyberpress.dev"));
+        let dns_txt = simulate_dns_query("TXT", "@", "cyberpress.lab");
         assert_eq!(
             dns_txt.unlocked_flag.as_deref(),
             Some("FLAG{DNS_VIEW_SITE_MASTER}")
@@ -1402,14 +1402,14 @@ mod tests {
             Some("FLAG{FORENSIK_EXIF_GPS_TERLACAK}")
         );
 
-        let dec = simulate_crypto_transform("caesar_dec", "VLEHUSUHVV", 3);
-        assert_eq!(dec.output_text, "SIBERPRESS");
+        let dec = simulate_crypto_transform("caesar_dec", "FBEHUSUHVV", 3);
+        assert_eq!(dec.output_text, "CYBERPRESS");
         assert_eq!(
             dec.unlocked_flag.as_deref(),
             Some("FLAG{KRIPTO_CIPHER_TERBONGKAR}")
         );
 
-        let py = simulate_mini_code("python", "print(\"Halo SiberPress\")");
+        let py = simulate_mini_code("python", "print(\"Halo CyberPress\")");
         assert!(py.ok);
         assert_eq!(
             py.unlocked_flag.as_deref(),

@@ -43,7 +43,7 @@ pub fn modules_tiers_4_to_6() -> Vec<LearningModule> {
                     prompt: "Alat bawaan ekosistem Rust yang berperan sebagai penguji kualitas & penangkap anti-pattern kode adalah...".into(),
                     options: vec!["cargo clippy".into(), "ping".into(), "nslookup".into()],
                     correct_index: 0,
-                    explanation: "Benar! SiberPress sendiri memakai `cargo clippy -- -D warnings` di CI agar 0 warning.".into(),
+                    explanation: "Benar! CyberPress sendiri memakai `cargo clippy -- -D warnings` di CI agar 0 warning.".into(),
                 },
             ],
             flags: vec![FlagMission {
@@ -114,10 +114,10 @@ pub fn modules_tiers_4_to_6() -> Vec<LearningModule> {
             tier_num: 4,
             tier: "Tingkat 4 · Rust, WASM, Database SQL & Backend".into(),
             title: "Rust -> WebAssembly (WASM) di Browser".into(),
-            subtitle: "`wasm-pack`, `wasm-bindgen`, & arsitektur 0 biaya server — rahasia SiberPress tanpa limit!".into(),
+            subtitle: "`wasm-pack`, `wasm-bindgen`, & arsitektur 0 biaya server — rahasia CyberPress tanpa limit!".into(),
             mode_tags: vec!["WASM".into(), "0 LIMIT".into(), "RUST".into()],
             analogy_md: "Kenapa platform lain membatasi jam belajar harian (limit 1 jam/hari)? Karena tiap kali kamu klik *Start Machine*, mereka harus menyewa CPU & RAM server cloud yang mahal!\n\
-                         - Dengan **WebAssembly (`WASM`)**, kita mengompilasi kode Rust (`siberpress-sim` + `siberpress-wasm`) menjadi file biner super mungil (~100 KB gzip) yang **berjalan langsung di browser pengguna**.\n\
+                         - Dengan **WebAssembly (`WASM`)**, kita mengompilasi kode Rust (`cyberpress-sim` + `cyberpress-wasm`) menjadi file biner super mungil (~100 KB gzip) yang **berjalan langsung di browser pengguna**.\n\
                          - Hasilnya: **instan 0 detik booting**, **biaya server Rp 0**, **100% terisolasi aman**, dan kamu bebas belajar 24 jam penuh tanpa paywall!".into(),
             experiments: vec![
                 "wasm-pack build --target web".into(),
@@ -149,7 +149,7 @@ pub fn modules_tiers_4_to_6() -> Vec<LearningModule> {
                         "Ukuran halaman web jadi 500 MB".into(),
                     ],
                     correct_index: 0,
-                    explanation: "Benar! Itu fondasi arsitektur hibrida SiberPress.".into(),
+                    explanation: "Benar! Itu fondasi arsitektur hibrida CyberPress.".into(),
                 },
             ],
             flags: vec![FlagMission {
@@ -234,14 +234,14 @@ pub fn modules_tiers_4_to_6() -> Vec<LearningModule> {
                            3. **Enkripsi (`AES` / `TLS`)** = brankas berkunci (bisa dibuka kembali hanya dengan kunci rahasia).".into(),
             experiments: vec![
                 "recon srv-app.local".into(),
-                "base64 encode siberpress".into(),
+                "base64 encode cyberpress".into(),
                 "base64 decode c2liZXJwcmVzcw==".into(),
                 "hash argon2 rahasia123".into(),
-                "hash sha256 siberpress".into(),
+                "hash sha256 cyberpress".into(),
             ],
             hints: vec![
                 "Bedakan `base64 encode/decode` (bisa dibalik) dengan `hash sha256` (satu arah).".into(),
-                "Jalankan `recon srv-app.local` dan `hash sha256 siberpress` (dihitung pakai SHA-256 asli di Rust WASM!).".into(),
+                "Jalankan `recon srv-app.local` dan `hash sha256 cyberpress` (dihitung pakai SHA-256 asli di Rust WASM!).".into(),
                 "Submit flag kriptografi: `submit FLAG{KRIPTO_SHA256_RECON_LEGAL}`.".into(),
             ],
             quizzes: vec![
@@ -273,7 +273,7 @@ pub fn modules_tiers_4_to_6() -> Vec<LearningModule> {
                 title: "Uji Recon Legal, Base64 & SHA-256 Asli".into(),
                 team: "SECURITY".into(),
                 xp: 120,
-                description: "Jalankan `recon srv-app.local`, bedakan Base64 vs Hashing, lalu hitung `hash sha256 siberpress`.".into(),
+                description: "Jalankan `recon srv-app.local`, bedakan Base64 vs Hashing, lalu hitung `hash sha256 cyberpress`.".into(),
                 expected_flag: "FLAG{KRIPTO_SHA256_RECON_LEGAL}".into(),
             }],
         },
@@ -454,7 +454,7 @@ pub fn modules_tiers_4_to_6() -> Vec<LearningModule> {
             number: 20,
             tier_num: 6,
             tier: "Tingkat 6 · Custom Lab Builder, Local Runner & Produksi".into(),
-            title: "Rilis Produksi Platform SiberPress v1.0".into(),
+            title: "Rilis Produksi Platform CyberPress v1.0".into(),
             subtitle: "Reverse Proxy HTTPS (Cloudflare/Caddy), Backup DB, Progressive Hints, Legal Disclaimer & Tutor AI.".into(),
             mode_tags: vec!["PRODUKSI".into(), "GRADUATION".into(), "V1.0".into()],
             analogy_md: "Selamat datang di **Modul Terakhir (Modul 20 — Level Mahir)**!\n\
@@ -463,15 +463,15 @@ pub fn modules_tiers_4_to_6() -> Vec<LearningModule> {
                          2. **Backup & Persistensi (`backup`)**: Auto-save progres + ekspor/impor JSON + backup otomatis database.\n\
                          3. **UX Edukasi & Legal (`hints`)**: Progressive Hints bertingkat, format kurikulum terbuka Markdown/TOML, Legal Disclaimer jelas, & opsional Tutor AI kontekstual yang membimbing tanpa membocorkan jawaban!".into(),
             experiments: vec![
-                "cat /opt/siberpress/curriculum.toml".into(),
+                "cat /opt/cyberpress/curriculum.toml".into(),
                 "deploy-check tls".into(),
                 "deploy-check backup".into(),
                 "deploy-check hints".into(),
             ],
             hints: vec![
-                "Baca konfigurasi platform di `cat /opt/siberpress/curriculum.toml`.".into(),
+                "Baca konfigurasi platform di `cat /opt/cyberpress/curriculum.toml`.".into(),
                 "Jalankan ketiga pemeriksaan rilis: `deploy-check tls`, `deploy-check backup`, dan `deploy-check hints`.".into(),
-                "Setelah 3/3 OK, kirim Flag Kelulusan: `submit FLAG{SIBERPRESS_V1_PRODUKSI}`!".into(),
+                "Setelah 3/3 OK, kirim Flag Kelulusan: `submit FLAG{CYBERPRESS_V1_PRODUKSI}`!".into(),
             ],
             quizzes: vec![
                 QuizQuestion {
@@ -499,11 +499,11 @@ pub fn modules_tiers_4_to_6() -> Vec<LearningModule> {
             ],
             flags: vec![FlagMission {
                 id: "flag-m20-prod".into(),
-                title: "Sertifikasi Kelulusan SiberPress v1.0".into(),
+                title: "Sertifikasi Kelulusan CyberPress v1.0".into(),
                 team: "GRANDMASTER".into(),
                 xp: 200,
                 description: "Selesaikan seluruh 3 checklist rilis produksi (`deploy-check tls`, `backup`, & `hints`).".into(),
-                expected_flag: "FLAG{SIBERPRESS_V1_PRODUKSI}".into(),
+                expected_flag: "FLAG{CYBERPRESS_V1_PRODUKSI}".into(),
             }],
         },
     ]

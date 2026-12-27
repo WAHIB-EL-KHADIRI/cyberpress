@@ -1,0 +1,43 @@
+name: Feature or New Lab Request
+description: Propose a new module, 3D lab scenario, SOC/CTF challenge, language translation, or UX improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make **CyberPress** an even better free cybersecurity academy? Share it here!
+  - type: dropdown
+    id: category
+    attributes:
+      label: Idea Category
+      options:
+        - New Curriculum Module / Quiz
+        - New 3D Hardware / Forensics Scenario
+        - New Interactive View Site
+        - New Practice Lab (SOC / Hunting / Tabletop / CTF)
+        - New Language Translation (i18n)
+        - UI / UX / Accessibility Improvement
+        - Rust WASM Engine Improvement
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Learning Goal or Problem Solved
+      description: How will this help learners master IT, Rust, or Cybersecurity?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design / Details
+      description: Describe how you envision this feature working inside the local browser sandbox.
+    validations:
+      required: true
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: Collaboration
+      options:
+        - label: I would like to help implement this in a Pull Request!

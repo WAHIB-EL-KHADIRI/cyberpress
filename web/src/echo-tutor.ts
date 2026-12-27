@@ -127,7 +127,7 @@ function buildEchoPanelHtml(ui: EchoUiState): string {
         <div class="echo-title-row">
           <span class="echo-mascot">👾</span>
           <div>
-            <strong>Echo <span class="echo-beta">v4.1</span></strong>
+            <strong>Echo <span class="echo-beta">v4.2</span></strong>
             <small>${t("Offline Contextual Mentor", "Mentor Kontekstual Offline")}</small>
           </div>
         </div>

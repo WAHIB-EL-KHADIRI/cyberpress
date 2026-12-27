@@ -39,9 +39,12 @@ import {
 } from "./view-sites";
 import { LabBridge } from "./wasm-bridge";
 
-const STORAGE_PROGRESS = "siberpress_progress_v1";
-const STORAGE_MODULE = "siberpress_module_v1";
-const STORAGE_THEME = "siberpress_theme_v1";
+const STORAGE_PROGRESS = "cyberpress_progress_v1";
+const LEGACY_STORAGE_PROGRESS = "siberpress_progress_v1";
+const STORAGE_MODULE = "cyberpress_module_v1";
+const LEGACY_STORAGE_MODULE = "siberpress_module_v1";
+const STORAGE_THEME = "cyberpress_theme_v1";
+const LEGACY_STORAGE_THEME = "siberpress_theme_v1";
 const BONUS_FLAGS_COUNT = 17;
 
 type AppView = "dashboard" | "learnhub" | "learn" | "practice" | "lab3d" | "profile";
@@ -100,7 +103,7 @@ async function bootstrap(): Promise<void> {
 
   root.innerHTML = `
     <div class="boot-screen">
-      <div class="wordmark">Siber<em>Press</em> <span class="ver-pill">v4.1</span></div>
+      <div class="wordmark">Cyber<em>Press</em> <span class="ver-pill">v4.2</span></div>
       <p class="boot-sub">${t(
         "Loading Rust WASM simulation engine, Cold Boot 3D Lab (7+3), 6 View Sites &amp; Echo Mentor...",
         "Memuat otak Rust WASM, Lab 3D Cold Boot (7+3), 6 View Sites &amp; Echo Mentor..."
@@ -110,18 +113,19 @@ async function bootstrap(): Promise<void> {
 
   try {
     const bridge = await LabBridge.create();
-    const savedProgress = safeStorageGet(STORAGE_PROGRESS);
+    const savedProgress =
+      safeStorageGet(STORAGE_PROGRESS) ?? safeStorageGet(LEGACY_STORAGE_PROGRESS);
     if (savedProgress) {
       bridge.importProgress(savedProgress);
     }
 
-    const savedTheme = safeStorageGet(STORAGE_THEME);
+    const savedTheme = safeStorageGet(STORAGE_THEME) ?? safeStorageGet(LEGACY_STORAGE_THEME);
     if (savedTheme === "dark") {
       document.documentElement.classList.add("theme-dark");
     }
 
     const state = bridge.getState();
-    const savedMod = safeStorageGet(STORAGE_MODULE);
+    const savedMod = safeStorageGet(STORAGE_MODULE) ?? safeStorageGet(LEGACY_STORAGE_MODULE);
     const initialMod =
       state.modules.find((m) => m.id === savedMod) ??
       state.modules.find((m) => m.id === "modul-1") ??
@@ -191,7 +195,7 @@ async function bootstrap(): Promise<void> {
   } catch (err) {
     root.innerHTML = `
       <div class="boot-screen">
-        <div class="wordmark">Siber<em>Press</em></div>
+        <div class="wordmark">Cyber<em>Press</em></div>
         <p class="boot-err">${t("Failed to initialize Rust WASM:", "Gagal menginisialisasi Rust WASM:")} ${escapeHtml(String(err))}</p>
       </div>
     `;
@@ -202,7 +206,7 @@ function mountApp(root: HTMLElement, rt: AppRuntime): void {
   root.innerHTML = `
     <header class="masthead">
       <div class="masthead-left">
-        <a class="wordmark" href="#dashboard" id="brand-home">Siber<em>Press</em></a>
+        <a class="wordmark" href="#dashboard" id="brand-home">Cyber<em>Press</em></a>
         <nav class="top-nav" aria-label="Primary Navigation">
           <button type="button" class="nav-link active" data-nav="dashboard" id="nav-dashboard">Dashboard</button>
           <button type="button" class="nav-link" data-nav="learnhub" id="nav-learnhub">Learn</button>
@@ -562,7 +566,7 @@ function applyLanguageLive(root: HTMLElement, rt: AppRuntime, lang: Lang): void 
 
   // Re-run cached View Site results in new language if any exist
   if (rt.viewSitesUi.dnsResult) {
-    rt.viewSitesUi.dnsResult = rt.bridge.runDnsSite(rt.viewSitesUi.dnsType, rt.viewSitesUi.dnsSub, "siberpress.lab");
+    rt.viewSitesUi.dnsResult = rt.bridge.runDnsSite(rt.viewSitesUi.dnsType, rt.viewSitesUi.dnsSub, "cyberpress.lab");
   }
   if (rt.viewSitesUi.lanResult) {
     rt.viewSitesUi.lanResult = rt.bridge.runLanSite(rt.viewSitesUi.lanMode, rt.viewSitesUi.lanBroken, rt.viewSitesUi.lanTarget);
@@ -651,7 +655,7 @@ function renderSettingsModal(root: HTMLElement, rt: AppRuntime): void {
     <div class="st-overlay" id="settings-overlay">
       <div class="settings-modal" role="dialog" aria-label="${t("Settings", "Pengaturan")}">
         <div class="rm-modal-rhead" style="margin-bottom:14px;">
-          <span>⚙ ${t("SIBERPRESS SETTINGS · v4.1 OPEN-SOURCE", "PENGATURAN SIBERPRESS · v4.1 OPEN-SOURCE")}</span>
+          <span>⚙ ${t("CYBERPRESS SETTINGS · v4.2 OPEN-SOURCE", "PENGATURAN CYBERPRESS · v4.2 OPEN-SOURCE")}</span>
           <button type="button" class="btn-outline" id="set-close">${t("CLOSE ✕", "TUTUP ✕")}</button>
         </div>
 
@@ -710,8 +714,8 @@ function renderSettingsModal(root: HTMLElement, rt: AppRuntime): void {
 
         <div class="set-footer">
           <span>MIT Open-Source · 100% Local Rust WASM</span>
-          <a href="https://github.com/wwerrss/siberpress" target="_blank" rel="noopener noreferrer" class="link-btn">
-            GitHub: wwerrss/siberpress ↗
+          <a href="https://github.com/wwerrss/cyberpress" target="_blank" rel="noopener noreferrer" class="link-btn">
+            GitHub: wwerrss/cyberpress ↗
           </a>
         </div>
       </div>
@@ -766,7 +770,7 @@ function renderSettingsModal(root: HTMLElement, rt: AppRuntime): void {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "siberpress-progress.json";
+    a.download = "cyberpress-progress.json";
     a.click();
     URL.revokeObjectURL(url);
     rt.settingsNotice = t("Progress JSON exported cleanly!", "File JSON progres berhasil diunduh!");
@@ -824,7 +828,7 @@ function getTabMeta(tab: RightLabTab): DockTabItem {
     case "hardware":
       return { id: "hardware", icon: "⚙", label: t("Cold Boot 3D Lab", "Lab 3D Cold Boot"), closable: true };
     case "osint":
-      return { id: "osint", icon: "🔎", label: "SiberScan / CVE", closable: true };
+      return { id: "osint", icon: "🔎", label: "CyberScan / CVE", closable: true };
     case "agent":
       return { id: "agent", icon: "🤖", label: "AI Agent + Inspector", closable: true };
     case "builder":
@@ -1341,7 +1345,7 @@ function showGlossaryPopover(entry: GlossaryEntry, anchor: HTMLElement): void {
   sfx.playClick();
   pop.innerHTML = `
     <div class="gp-head">
-      <span class="gp-tag">${t("SIBERPRESS GLOSSARY", "GLOSARIUM SIBERPRESS")}</span>
+      <span class="gp-tag">${t("CYBERPRESS GLOSSARY", "GLOSARIUM CYBERPRESS")}</span>
       <button type="button" class="gp-close" id="gp-close">✕</button>
     </div>
     <h4>${escapeHtml(entry.title)}</h4>

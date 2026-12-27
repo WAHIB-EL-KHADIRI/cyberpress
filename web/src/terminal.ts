@@ -47,8 +47,8 @@ export class LabTerminal {
 
     this.term.writeln(
       t(
-        "\x1b[1;34mSiberPress Virtual Shell v4.1\x1b[0m — Rust WASM Sandbox (21 Modules · 0 Limits · 0 Bytes Sent Out)",
-        "\x1b[1;34mSiberPress Virtual Shell v4.1\x1b[0m — Rust WASM Sandbox (21 Modul · 0 Limit · 0 Byte ke Luar)"
+        "\x1b[1;34mCyberPress Virtual Shell v4.2\x1b[0m — Rust WASM Sandbox (21 Modules · 0 Limits · 0 Bytes Sent Out)",
+        "\x1b[1;34mCyberPress Virtual Shell v4.2\x1b[0m — Rust WASM Sandbox (21 Modul · 0 Limit · 0 Byte ke Luar)"
       )
     );
     this.term.writeln(
@@ -80,7 +80,7 @@ export class LabTerminal {
 
   private prompt(): void {
     const shortCwd = this.cwd.replace("/home/student", "~");
-    this.term.write(`\x1b[32mstudent@siberpress\x1b[0m:\x1b[34m${shortCwd}\x1b[0m$ `);
+    this.term.write(`\x1b[32mstudent@cyberpress\x1b[0m:\x1b[34m${shortCwd}\x1b[0m$ `);
   }
 
   private handleInput(data: string): void {

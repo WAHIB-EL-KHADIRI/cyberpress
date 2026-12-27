@@ -34,8 +34,8 @@ pub fn autocomplete_commands() -> Vec<&'static str> {
         "cat /var/log/auth.log",
         "cat /var/log/firewall.log",
         "cat /srv/web/app_axum.rs",
-        "cat /opt/siberpress/Dockerfile",
-        "cat /opt/siberpress/curriculum.toml",
+        "cat /opt/cyberpress/Dockerfile",
+        "cat /opt/cyberpress/curriculum.toml",
         "cat /home/student/.secret_note | grep FLAG",
         "mkdir latihan",
         "touch catatan.txt",
@@ -43,14 +43,14 @@ pub fn autocomplete_commands() -> Vec<&'static str> {
         "chmod +x scripts/audit.py",
         "find /home/student secret",
         "grep FAILED /var/log/auth.log",
-        "nslookup lab.siberpress.id",
+        "nslookup lab.cyberpress.dev",
         "dig srv-app.local",
         "ping 10.10.2.50",
         "scan 10.10.2.50",
         "nc 10.10.2.50 22",
         "nc 10.10.2.50 2220",
         "curl http://104.21.40.10",
-        "curl http://lab.siberpress.id",
+        "curl http://lab.cyberpress.dev",
         "curl http://srv-app.local",
         "curl https://srv-app.local",
         "curl -v http://srv-app.local:3000/api/status",
@@ -77,9 +77,9 @@ pub fn autocomplete_commands() -> Vec<&'static str> {
         "sql SHOW TABLES",
         "sql SELECT * FROM users",
         "sql EXPLAIN PREPARED",
-        "hash sha256 siberpress",
+        "hash sha256 cyberpress",
         "hash argon2 rahasia123",
-        "base64 encode siberpress",
+        "base64 encode cyberpress",
         "base64 decode c2liZXJwcmVzcw==",
         "sqli-test",
         "xss-test",
@@ -383,10 +383,10 @@ fn execute_single(session: &mut LabSession, cmd_line: &str, stdin: Option<&str>)
         "sql" => handle_sql(&args.join(" ")),
         "hash" | "base64" => handle_crypto(cmd, args),
         "recon" => "=== RECONNAISSANCE LEGAL: srv-app.local ===\n\
-             TLS Cert  : CN=srv-app.local, Issuer=SiberPress CA, TLS 1.3 (AES-256-GCM)\n\
+             TLS Cert  : CN=srv-app.local, Issuer=CyberPress CA, TLS 1.3 (AES-256-GCM)\n\
              Headers   : X-Frame-Options: DENY | Strict-Transport-Security: max-age=31536000\n\
              CIA Triad : Confidentiality (TLS) · Integrity (SHA-256) · Availability (Rate Limit)\n\
-             Lanjut uji `hash sha256 siberpress` untuk membuka Flag Modul 16!"
+             Lanjut uji `hash sha256 cyberpress` untuk membuka Flag Modul 16!"
             .into(),
         "sqli-test" | "xss-test" | "idor-test" | "patch" => {
             handle_owasp(&mut session.labs.owasp, cmd, args, &mut packets)
@@ -421,7 +421,7 @@ fn execute_single(session: &mut LabSession, cmd_line: &str, stdin: Option<&str>)
         }
 
         other => format!(
-            "Perintah '{other}' tidak dikenal di SiberPress Shell. Ketik `help` untuk daftar lengkap."
+            "Perintah '{other}' tidak dikenal di CyberPress Shell. Ketik `help` untuk daftar lengkap."
         ),
     };
 
@@ -436,7 +436,7 @@ fn execute_single(session: &mut LabSession, cmd_line: &str, stdin: Option<&str>)
 }
 
 fn help_text() -> String {
-    "Perintah SiberPress Virtual Shell v1.0 (Rust WASM — 21 Modul):\n\
+    "Perintah CyberPress Virtual Shell v1.0 (Rust WASM — 21 Modul):\n\
      [Linux]     pwd, ls [-la], cd, cat, echo, mkdir, touch, cp, mv, rm, chmod, find, grep, ps, kill, sudo -l, |, >\n\
      [Jaringan]  nslookup, dig, ping, scan/nmap, nc, curl [-v], ws, tcpdump, ss, ufw [status|allow|deny|deny out 3333/tcp]\n\
      [Dev/Kode]  inspect, git, python3, cargo, wasm-pack, sql\n\
@@ -484,7 +484,7 @@ fn handle_dns(
     args: &[&str],
     packets: &mut Vec<PacketEvent>,
 ) -> String {
-    let domain = args.first().copied().unwrap_or("lab.siberpress.id");
+    let domain = args.first().copied().unwrap_or("lab.cyberpress.dev");
     if let Some(ip) = session.network.dns_records.get(&domain.to_lowercase()) {
         packets.push(PacketEvent {
             from_node: "laptop".into(),
@@ -573,7 +573,7 @@ fn handle_scan(session: &mut LabSession, args: &[&str], packets: &mut Vec<Packet
     }
 
     let mut lines = vec![
-        format!("SiberPress Port Scanner (Simulasi Legal) -> {target}"),
+        format!("CyberPress Port Scanner (Simulasi Legal) -> {target}"),
         "PORT      PROTO  SERVICE   STATE         KETERANGAN".to_string(),
     ];
     let ports: Vec<u16> = session.network.services.keys().copied().collect();
@@ -662,10 +662,10 @@ fn handle_curl(session: &LabSession, args: &[&str], packets: &mut Vec<PacketEven
         });
         return "HTTP/1.1 403 Forbidden\n\
                 Error 1003: Direct IP access not allowed.\n\
-                Penjelasan: IP 104.21.40.10 adalah Shared IP — akses lewat nama domain `curl http://lab.siberpress.id`!"
+                Penjelasan: IP 104.21.40.10 adalah Shared IP — akses lewat nama domain `curl http://lab.cyberpress.dev`!"
             .into();
     }
-    if url.contains("lab.siberpress.id") {
+    if url.contains("lab.cyberpress.dev") {
         packets.push(PacketEvent {
             from_node: "laptop".into(),
             to_node: "server".into(),
@@ -673,9 +673,9 @@ fn handle_curl(session: &LabSession, args: &[&str], packets: &mut Vec<PacketEven
             port: 80,
             status: PacketStatus::Allowed,
             label: "HTTP 200 OK".into(),
-            detail: "Host Header: lab.siberpress.id diterima!".into(),
+            detail: "Host Header: lab.cyberpress.dev diterima!".into(),
         });
-        return "HTTP/1.1 200 OK\nHost: lab.siberpress.id\n\n\
+        return "HTTP/1.1 200 OK\nHost: lab.cyberpress.dev\n\n\
                 Selamat! Host Header terkirim dengan benar -> FLAG{DNS_HOST_HEADER_PAHAM}"
             .into();
     }
@@ -700,7 +700,7 @@ fn handle_curl(session: &LabSession, args: &[&str], packets: &mut Vec<PacketEven
             ""
         };
         return format!(
-            "{hdr}{{\"service\":\"siberpress-axum\",\"tls\":\"1.3\",\"websocket\":\"ws://srv-app.local:8080/live\"}}\n\
+            "{hdr}{{\"service\":\"cyberpress-axum\",\"tls\":\"1.3\",\"websocket\":\"ws://srv-app.local:8080/live\"}}\n\
              Lanjut uji koneksi real-time dengan: `ws connect ws://srv-app.local:8080/live`"
         );
     }
@@ -859,13 +859,13 @@ fn handle_inspect(args: &[&str], packets: &mut Vec<PacketEvent>) -> String {
                 port: 443,
                 status: PacketStatus::Allowed,
                 label: "WASM 200".into(),
-                detail: "DevTools Network filter: siberpress_wasm_bg.wasm (HTTP 200).".into(),
+                detail: "DevTools Network filter: cyberpress_wasm_bg.wasm (HTTP 200).".into(),
             });
             format!(
                 "=== CHROME DEVTOOLS INSPECTOR ({sub}) ===\n\
                  - Elements    : Struktur DOM HTML + CSS Split View grid\n\
-                 - Network     : Filter `Wasm` -> siberpress_wasm_bg.wasm (200 OK, gzip ~100 KB)\n\
-                 - Application : localStorage (`siberpress_progress_v1`) + Cookies\n\
+                 - Network     : Filter `Wasm` -> cyberpress_wasm_bg.wasm (200 OK, gzip ~100 KB)\n\
+                 - Application : localStorage (`cyberpress_progress_v1`) + Cookies\n\
                  - Security    : Valid TLS 1.3 Certificate (Cloudflare Edge)\n\n\
                  Flag Modul 4 -> FLAG{{DEVTOOLS_INSPECTOR_PRO}}"
             )
@@ -880,7 +880,7 @@ fn handle_inspect(args: &[&str], packets: &mut Vec<PacketEvent>) -> String {
                        Mengapa browser TIDAK bisa kirim `ping`/`nmap` raw socket asli?\n\
                        Karena browser mengisolasi tab web (sandbox keamanan) agar situs jahat\n\
                        tidak bisa memindai jaringan Wi-Fi rumahmu secara diam-diam!\n\
-                       Solusi SiberPress: Rust -> WASM Simulated Network + xterm.js + 2D SVG.\n\
+                       Solusi CyberPress: Rust -> WASM Simulated Network + xterm.js + 2D SVG.\n\
                        Lanjut ketik `ws ping` untuk membuka Flag Modul 10!"
             .into(),
         _ => "Penggunaan: inspect devtools wasm | inspect frontend split-view | inspect topology".into(),
@@ -908,7 +908,7 @@ fn handle_ps(session: &LabSession) -> String {
     let mut lines = vec![
         "PID   USER     CPU%  COMMAND".to_string(),
         "1     root     0.1   /sbin/init".to_string(),
-        "412   www-data 1.2   /usr/local/bin/siberpress-axum".to_string(),
+        "412   www-data 1.2   /usr/local/bin/cyberpress-axum".to_string(),
     ];
     if session.labs.ops.miner_pid_alive {
         lines.push(
@@ -932,8 +932,8 @@ fn handle_kill(session: &mut LabSession, args: &[&str]) -> String {
 
 fn handle_sudo(args: &[&str]) -> String {
     if args.first().copied() == Some("-l") {
-        "User student may run the following commands on siberpress:\n  \
-         (root) NOPASSWD: /usr/bin/systemctl status siberpress\n\
+        "User student may run the following commands on cyberpress:\n  \
+         (root) NOPASSWD: /usr/bin/systemctl status cyberpress\n\
          Prinsip Least Privilege: hanya izinkan perintah spesifik, JANGAN beri `(ALL) NOPASSWD: ALL`!"
             .into()
     } else {
@@ -978,7 +978,7 @@ fn maybe_award_modul18(session: &LabSession, msg: &mut String) {
 fn handle_local_runner(session: &mut LabSession, args: &[&str]) -> String {
     if args.first().copied() == Some("check") {
         session.labs.ops.local_runner_checked = true;
-        "=== SIBERPRESS LOCAL LAB RUNNER (CLI RUST — MODUL 19) ===\n\
+        "=== CYBERPRESS LOCAL LAB RUNNER (CLI RUST — MODUL 19) ===\n\
          Mode          : Hybrid Offline-First (0 biaya server untuk lab mesin nyata)\n\
          Custom Builder: Siap membaca JSON/TOML topologi buatanmu dari tab Custom Lab Builder!\n\
          Isolasi       : Rootless Container / Firecracker MicroVM\n\n\
@@ -1004,9 +1004,9 @@ fn handle_deploy_check(session: &mut LabSession, args: &[&str]) -> String {
             );
             if done_count == 3 {
                 out.push_str(
-                    "\n\n[SELAMAT! LULUS LEVEL MAHIR — SIBERPRESS v1.0 PRODUKSI]\n\
+                    "\n\n[SELAMAT! LULUS LEVEL MAHIR — CYBERPRESS v1.0 PRODUKSI]\n\
                      Reverse Proxy HTTPS (Cloudflare/Caddy), Backup DB otomatis, Kurikulum TOML/MD, & Legal Disclaimer terverifikasi!\n\
-                     Flag Modul 20 -> FLAG{SIBERPRESS_V1_PRODUKSI}",
+                     Flag Modul 20 -> FLAG{CYBERPRESS_V1_PRODUKSI}",
                 );
             }
             out

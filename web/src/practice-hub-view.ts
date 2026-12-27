@@ -216,7 +216,7 @@ function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string 
         🚨 ${t("MODE 1: LIVE ALERT TRIAGE & SIEM", "MODE 1: LIVE ALERT TRIAGE & SIEM")} (${closedCount}/${alerts.length})
       </button>
       <button type="button" class="btn-outline ${ui.socMode === "ciso" ? "active-solid" : ""}" data-soc-mode="ciso">
-        🏢 ${t("MODE 2: CISO 7-INCIDENT GAME (SIBERSECURE!)", "MODE 2: GAME CISO 7 INSIDEN (SIBERSECURE!)")}
+        🏢 ${t("MODE 2: CISO 7-INCIDENT GAME (CYBERSECURE!)", "MODE 2: GAME CISO 7 INSIDEN (CYBERSECURE!)")}
       </button>
     </div>`;
 
@@ -247,8 +247,8 @@ function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string 
           <div>
             <h2>${
               lang === "en"
-                ? "Welcome to <em>SiberSecure!</em> (CISO Simulation — 7 Concurrent Incidents)"
-                : "Selamat Datang di <em>SiberSecure!</em> (Simulasi CISO — 7 Insiden Serentak)"
+                ? "Welcome to <em>CyberSecure!</em> (CISO Simulation — 7 Concurrent Incidents)"
+                : "Selamat Datang di <em>CyberSecure!</em> (Simulasi CISO — 7 Insiden Serentak)"
             }</h2>
             <p>${t(
               "You are the company CISO. 7 security incidents just hit at once! Assign the exact right cyber specialist to each zone to unlock <code>FLAG{CISO_TIM_SIBER_KOMPAK}</code>.",

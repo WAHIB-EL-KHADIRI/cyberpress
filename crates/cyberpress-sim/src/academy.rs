@@ -1,5 +1,5 @@
-//! SiberPress v3.0 Learn Hub data: 4-Track Career Roadmap Tree, Career Quiz,
-//! Multi-Machine Networks, Recent Threats (CVE labs), and Mini-App SiberScan/SiberDetect/CVE.
+//! CyberPress v3.0 Learn Hub data: 4-Track Career Roadmap Tree, Career Quiz,
+//! Multi-Machine Networks, Recent Threats (CVE labs), and Mini-App CyberScan/CyberDetect/CVE.
 
 use serde::{Deserialize, Serialize};
 
@@ -161,13 +161,13 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             est_hours: "12 jam".into(),
             outcomes: vec![
                 "Melakukan triase alert True Positive vs False Positive secara presisi".into(),
-                "Menggunakan IP Hunter, SiberDetect (VirusTotal), & Playbook SOC".into(),
+                "Menggunakan IP Hunter, CyberDetect (VirusTotal), & Playbook SOC".into(),
                 "Memetakan peran SOC L1/L2, CERT, GRC & memblokir IP penyerang".into(),
             ],
             sections: vec![
                 "1. Meet the SOC & Hierarki Blue Team (Internal vs MSSP)".into(),
                 "2. Triase Alert L1, MTTR, Playbooks & Asset Inventory".into(),
-                "3. Phishing Analysis, SiberDetect & Network Traffic Analysis".into(),
+                "3. Phishing Analysis, CyberDetect & Network Traffic Analysis".into(),
                 "4. Praktik Langsung: SOC Simulator & Game CISO 7 Insiden".into(),
             ],
             linked_module_id: "modul-2".into(),
@@ -226,16 +226,16 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             track_color: "#dd2c1e".into(),
             level_label: "Penetration Tester · Level 1".into(),
             title: "Jr Penetration Tester & Search Skills".into(),
-            subtitle: "Recon legal, Nmap/Scan, SiberScan (Shodan), CVE DB, OWASP & PrivEsc.".into(),
+            subtitle: "Recon legal, Nmap/Scan, CyberScan (Shodan), CVE DB, OWASP & PrivEsc.".into(),
             cert_badge: Some("PT-1 · Jr Pentester".into()),
             est_hours: "14 jam".into(),
             outcomes: vec![
-                "Menguasai OSINT legal via SiberScan, SiberDetect, & Database CVE".into(),
+                "Menguasai OSINT legal via CyberScan, CyberDetect, & Database CVE".into(),
                 "Memindai layanan port, menguji celah web & menulis skrip Python".into(),
                 "Menyelesaikan tantangan CTF mandiri tanpa panduan langkah".into(),
             ],
             sections: vec![
-                "1. Search Skills: SiberScan (Shodan), SiberDetect & CVE Lookup".into(),
+                "1. Search Skills: CyberScan (Shodan), CyberDetect & CVE Lookup".into(),
                 "2. Network Reconnaissance, Nmap & Analisis Layanan".into(),
                 "3. Praktik Langsung: Arena CTF Challenges (Red Team)".into(),
             ],
@@ -353,7 +353,7 @@ fn default_roadmap() -> Vec<RoadmapNode> {
             sections: vec![
                 "1. Arsitektur Orchestrator -> Sub-Agent -> Tool Calls".into(),
                 "2. Inspeksi Trace JSON & Pengujian Guardrail Otoritas".into(),
-                "3. Praktik Langsung: OrbitSiber Cargo Agent Inspector".into(),
+                "3. Praktik Langsung: OrbitCyber Cargo Agent Inspector".into(),
             ],
             linked_module_id: "modul-20".into(),
             linked_practice: Some("ai-sandbox".into()),
@@ -443,11 +443,11 @@ fn default_scan_hosts() -> Vec<ScanHostRecord> {
             ip: "10.10.2.50".into(),
             hostname: "srv-app.local".into(),
             country: "ID".into(),
-            org: "SiberPress Academy".into(),
+            org: "CyberPress Academy".into(),
             port: 2220,
             service: "OpenSSH 9.6 (Alt Port)".into(),
-            banner: "SSH-2.0-SiberPress_Lab".into(),
-            note: "Host latihan legal resmi SiberPress.".into(),
+            banner: "SSH-2.0-CyberPress_Lab".into(),
+            note: "Host latihan legal resmi CyberPress.".into(),
         },
         ScanHostRecord {
             ip: "185.220.101.44".into(),
@@ -471,7 +471,7 @@ fn default_scan_hosts() -> Vec<ScanHostRecord> {
         },
         ScanHostRecord {
             ip: "104.21.40.10".into(),
-            hostname: "lab.siberpress.id".into(),
+            hostname: "lab.cyberpress.dev".into(),
             country: "ID".into(),
             org: "Cloudflare Edge Proxy".into(),
             port: 443,
@@ -493,7 +493,7 @@ fn default_detect_samples() -> Vec<DetectSample> {
             behavior: "Mencoba menghubungi 185.220.101.44:4444 dan menambahkan persistence cron! Flag: FLAG{SEARCH_SKILLS_OSINT_PRO}".into(),
         },
         DetectSample {
-            filename: "siberpress_wasm_bg.wasm".into(),
+            filename: "cyberpress_wasm_bg.wasm".into(),
             sha256: "9b74c9897bac770ffc029102a200c5de5e9870210f9d4c22e31b2c7e1a54f110".into(),
             malicious_count: 0,
             total_engines: 68,
@@ -530,7 +530,7 @@ fn default_cve_records() -> Vec<CveRecord> {
         CveRecord {
             cve_id: "CVE-2026-1337".into(),
             cvss: "7.5 HIGH".into(),
-            product: "SiberPress Lab Demo PoC".into(),
+            product: "CyberPress Lab Demo PoC".into(),
             summary: "Contoh celah edukasi untuk melatih kewaspadaan sebelum menjalankan skrip PoC dari GitHub publik.".into(),
             fix: "Selalu baca seluruh kode PoC di sandbox terisolasi — jangan pernah jalankan skrip asing di laptop utama!".into(),
         },

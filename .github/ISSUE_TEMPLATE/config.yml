@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Live CyberPress Academy
+    url: https://cyberpress-lab.pages.dev
+    about: Launch the live zero-limit Rust WASM platform directly in your browser.
+  - name: Security Vulnerability Disclosure
+    url: https://github.com/wwerrss/cyberpress/security/policy
+    about: Report security issues privately rather than opening a public issue.

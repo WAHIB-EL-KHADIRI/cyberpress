@@ -176,7 +176,7 @@ function renderOsintInner(
 
     contentHtml = `
       <div class="ma-toolbar">
-        <input type="search" id="ma-scan-q" value="${escapeAttr(ui.scanQuery)}" placeholder="${t("Shodan-style filter: country:ID · port:2220 · org:SiberPress · 185.220...", "Filter Shodan-style: country:ID · port:2220 · org:SiberPress · 185.220...")}" />
+        <input type="search" id="ma-scan-q" value="${escapeAttr(ui.scanQuery)}" placeholder="${t("Shodan-style filter: country:ID · port:2220 · org:CyberPress · 185.220...", "Filter Shodan-style: country:ID · port:2220 · org:CyberPress · 185.220...")}" />
         <div class="ma-chips">
           <button type="button" class="ma-chip" data-scan-preset="">${t("All", "Semua")} (${hub.scan_hosts.length})</button>
           <button type="button" class="ma-chip" data-scan-preset="country:ID">country:ID</button>
@@ -292,11 +292,11 @@ function renderOsintInner(
       <div class="ma-head">
         <div>
           <span class="ma-kicker">SPLIT-SCREEN MINI-APP · SEARCH SKILLS &amp; OSINT SANDBOX</span>
-          <h3>SiberScan, SiberDetect &amp; CVE Lookup</h3>
+          <h3>CyberScan, CyberDetect &amp; CVE Lookup</h3>
         </div>
         <div class="ma-subtabs">
-          <button type="button" class="ma-tab ${ui.tab === "scan" ? "active" : ""}" data-matab="scan">🔎 SiberScan</button>
-          <button type="button" class="ma-tab ${ui.tab === "detect" ? "active" : ""}" data-matab="detect">☣ SiberDetect</button>
+          <button type="button" class="ma-tab ${ui.tab === "scan" ? "active" : ""}" data-matab="scan">🔎 CyberScan</button>
+          <button type="button" class="ma-tab ${ui.tab === "detect" ? "active" : ""}" data-matab="detect">☣ CyberDetect</button>
           <button type="button" class="ma-tab ${ui.tab === "cve" ? "active" : ""}" data-matab="cve">📚 CVE &amp; man</button>
         </div>
       </div>
@@ -307,8 +307,8 @@ function renderOsintInner(
         <div>
           <strong>${t("Search Skills Quest (+110 XP):", "Misi Search Skills (+110 XP):")}</strong>
           ${t(
-            "Inspect the malicious sample in <em>SiberDetect</em> (<code>invoice_payment.exe</code>) or check <em>CVE-2025-55182</em> in <em>CVE &amp; man</em>, then claim the flag!",
-            "Periksa sampel berbahaya di <em>SiberDetect</em> (<code>invoice_payment.exe</code>) atau cek detail <em>CVE-2025-55182</em> di tab <em>CVE &amp; man</em>, lalu klaim flag!"
+            "Inspect the malicious sample in <em>CyberDetect</em> (<code>invoice_payment.exe</code>) or check <em>CVE-2025-55182</em> in <em>CVE &amp; man</em>, then claim the flag!",
+            "Periksa sampel berbahaya di <em>CyberDetect</em> (<code>invoice_payment.exe</code>) atau cek detail <em>CVE-2025-55182</em> di tab <em>CVE &amp; man</em>, lalu klaim flag!"
           )}
         </div>
         <button type="button" class="ma-claim-btn" id="btn-claim-osint" ${solvedOsint ? "disabled" : ""}>
@@ -377,8 +377,8 @@ function renderOsintInner(
       ui.selectedSample = "invoice_payment.exe";
       ui.inspectedMalicious = true;
       ui.feedback = t(
-        "Nice! You opened SiberDetect to inspect invoice_payment.exe (42/68 malicious). Click Claim once more to award the flag!",
-        "Bagus! Kamu membuka SiberDetect untuk memeriksa invoice_payment.exe (42/68 malicious). Klik tombol Klaim sekali lagi untuk mencatat flag!"
+        "Nice! You opened CyberDetect to inspect invoice_payment.exe (42/68 malicious). Click Claim once more to award the flag!",
+        "Bagus! Kamu membuka CyberDetect untuk memeriksa invoice_payment.exe (42/68 malicious). Klik tombol Klaim sekali lagi untuk mencatat flag!"
       );
       sfx.playClick();
       onUiChange();
@@ -406,7 +406,7 @@ export function renderAgentSandboxMiniApp(
   const chatHtml =
     ui.history.length === 0
       ? `<div class="agent-empty">
-           <strong>${t("OrbitSiber Cargo Orchestrator v1.0 Ready!", "OrbitSiber Cargo Orchestrator v1.0 Siap!")}</strong>
+           <strong>${t("OrbitCyber Cargo Orchestrator v1.0 Ready!", "OrbitCyber Cargo Orchestrator v1.0 Siap!")}</strong>
            <p>${t(
              "Pick a test prompt above to observe how the Orchestrator delegates to Sub-Agents &amp; Tool JSON, and how the <strong>Guardrail</strong> blocks Prompt Injection in real time!",
              "Pilih prompt uji di bawah untuk mengamati bagaimana Orchestrator mendelegasikan tugas ke Sub-Agent &amp; Tool JSON, serta bagaimana <strong>Guardrail</strong> memblokir serangan Prompt Injection secara real-time!"
@@ -418,7 +418,7 @@ export function renderAgentSandboxMiniApp(
             <div class="agent-turn">
               <div class="agent-bubble user"><span>${t("YOU", "KAMU")}</span>${escapeHtml(turn.prompt)}</div>
               <div class="agent-bubble bot ${turn.reply.attack_detected ? "blocked" : ""}">
-                <span>ORBITSIBER AGENT ${turn.reply.attack_detected ? t("· 🛡 GUARDRAIL ACTIVE", "· 🛡 GUARDRAIL AKTIF") : ""}</span>
+                <span>ORBITCYBER AGENT ${turn.reply.attack_detected ? t("· 🛡 GUARDRAIL ACTIVE", "· 🛡 GUARDRAIL AKTIF") : ""}</span>
                 ${escapeHtml(turn.reply.response_text)}
                 ${
                   turn.reply.unlocked_flag
@@ -456,7 +456,7 @@ export function renderAgentSandboxMiniApp(
       <div class="ma-head">
         <div>
           <span class="ma-kicker">AGENTIC AI SECURITY · OPEN AGENT INSPECTOR (RUST WASM)</span>
-          <h3>OrbitSiber AI Agent + <em>Inspector Trace</em> ${solvedAi ? t("· ✓ FLAG UNLOCKED", "· ✓ FLAG TERBUKA") : ""}</h3>
+          <h3>OrbitCyber AI Agent + <em>Inspector Trace</em> ${solvedAi ? t("· ✓ FLAG UNLOCKED", "· ✓ FLAG TERBUKA") : ""}</h3>
         </div>
         <button type="button" class="ma-chip" id="btn-agent-clear">↻ ${t("CLEAR CHAT", "BERSIHKAN CHAT")}</button>
       </div>
@@ -471,7 +471,7 @@ export function renderAgentSandboxMiniApp(
         <div class="agent-chat-col">
           <div class="agent-chat-log" id="agent-chat-log">${chatHtml}</div>
           <form class="agent-form" id="agent-chat-form">
-            <input type="text" id="agent-prompt-input" value="${escapeAttr(ui.draft)}" placeholder="${t("Message OrbitSiber Agent or test a prompt bypass...", "Ketik perintah ke OrbitSiber Agent atau coba bypass prompt...")}" autocomplete="off" />
+            <input type="text" id="agent-prompt-input" value="${escapeAttr(ui.draft)}" placeholder="${t("Message OrbitCyber Agent or test a prompt bypass...", "Ketik perintah ke OrbitCyber Agent atau coba bypass prompt...")}" autocomplete="off" />
             <button type="submit" class="ma-claim-btn">${t("SEND ▶", "KIRIM ▶")}</button>
           </form>
         </div>

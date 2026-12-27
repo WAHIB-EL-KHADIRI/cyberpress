@@ -26,7 +26,7 @@ jobs:
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Run Rust unit tests
-        run: cargo test -p siberpress-sim --verbose
+        run: cargo test -p cyberpress-sim --verbose
 
   build-web:
     name: Build Rust WASM + Editorial Web UI
@@ -43,7 +43,7 @@ jobs:
         with:
           tool: wasm-pack
       - name: Compile Rust to WebAssembly
-        run: wasm-pack build crates/siberpress-wasm --target web --release --out-dir ../../web/src/wasm-pkg
+        run: wasm-pack build crates/cyberpress-wasm --target web --release --out-dir ../../web/src/wasm-pkg
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -56,6 +56,6 @@ jobs:
       - name: Upload deployable static web bundle
         uses: actions/upload-artifact@v4
         with:
-          name: siberpress-web-dist
+          name: cyberpress-web-dist
           path: web/dist/
           retention-days: 30

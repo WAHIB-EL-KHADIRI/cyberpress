@@ -1,10 +1,10 @@
-# SiberPress v4.1 — Open-Source IT, Hardware 3D, Rust & Cybersecurity Academy
+# CyberPress v4.2 — Open-Source IT, Hardware 3D, Rust & Cybersecurity Academy
 
-[![Live Lab](https://img.shields.io/badge/Live%20App-siberpress--lab.pages.dev-004cff)](https://siberpress-lab.pages.dev)
+[![Live Lab](https://img.shields.io/badge/Live%20App-cyberpress--lab.pages.dev-004cff)](https://cyberpress-lab.pages.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
-[![Rust + WASM](https://img.shields.io/badge/Engine-Rust%20%E2%86%92%20WASM-ff5206)](crates/siberpress-sim)
+[![Rust + WASM](https://img.shields.io/badge/Engine-Rust%20%E2%86%92%20WASM-ff5206)](crates/cyberpress-sim)
 
-**SiberPress** is a 100% free, zero-paywall, zero-time-limit interactive learning platform for **IT Fundamentals, 3D Hardware Assembly, Networking, Linux, Git, Python, Rust, WebAssembly, Digital Forensics, Cryptography, SOC Triage, Threat Hunting, Tabletop IR, and Agentic AI Security**.
+**CyberPress** is a 100% free, zero-paywall, zero-time-limit interactive learning platform for **IT Fundamentals, 3D Hardware Assembly, Networking, Linux, Git, Python, Rust, WebAssembly, Digital Forensics, Cryptography, SOC Triage, Threat Hunting, Tabletop IR, and Agentic AI Security**.
 
 Its entire simulation brain compiles from pure **Rust** (`#![forbid(unsafe_code)]`) into **WebAssembly (`WASM`)** running locally inside your browser — zero server cost, instant boot, zero external data exfiltration, and full offline-capable interactivity.
 
@@ -15,11 +15,11 @@ Its entire simulation brain compiles from pure **Rust** (`#![forbid(unsafe_code)
 ## Live Demo
 
 Launch directly in your browser (no sign-up, no daily timer):
-**https://siberpress-lab.pages.dev**
+**https://cyberpress-lab.pages.dev**
 
 ---
 
-## Key Features (v4.1)
+## Key Features (v4.2)
 
 1. **21 Structured Modules (Tier 1 to Tier 6 — Beginner to Advanced):**
    - Winding Path visual map, 6-Facet Search Catalog, Bookmarks, 42 Check-Understanding Quizzes, 14 Underscore-Masked Guided Questions, 43 Trackable Flags, Progressive Hints, and 5-Minute **Topic Rewind Recaps**.
@@ -36,7 +36,7 @@ Launch directly in your browser (no sign-up, no daily timer):
 4. **Practice Arena & Career Roadmap:**
    - **4 Career Tracks** (Security Analyst, Penetration Tester, Security Engineer, AI & Agentic Security) with interactive syllabus modal & career quiz.
    - **SOC Simulator** (5-alert SIEM triage + IP Hunter + Playbooks) & **CISO 7-Incident Game**.
-   - **Threat Hunting** (3-Stage MITRE ATT&CK Timeline Builder), **Tabletop Crisis Exercises**, **CTF Challenges**, **Multi-Machine Network Labs**, **SiberScan / SiberDetect / CVE Lookup**, and **OrbitSiber AI Agent + Inspector Trace**.
+   - **Threat Hunting** (3-Stage MITRE ATT&CK Timeline Builder), **Tabletop Crisis Exercises**, **CTF Challenges**, **Multi-Machine Network Labs**, **CyberScan / CyberDetect / CVE Lookup**, and **OrbitCyber AI Agent + Inspector Trace**.
 5. **Echo 3-Column Offline AI Mentor:**
    - Dockable 3rd column inside the Learn Room with 3 personas (*Friendly Mentor*, *Senior SOC Analyst*, *Rust Systems Architect*) that guide step-by-step without spoiling flags.
 6. **Profile, Hexagonal Skill Radar & Settings:**
@@ -47,11 +47,11 @@ Launch directly in your browser (no sign-up, no daily timer):
 ## Architecture
 
 ```text
-siberpress/
+cyberpress/
 ├── crates/
-│   ├── siberpress-sim/    # Pure Rust simulation engine (Virtual FS, Shell, Network,
+│   ├── cyberpress-sim/    # Pure Rust simulation engine (Virtual FS, Shell, Network,
 │   │                      # 21 Modules, 3D Hardware Rules, 6 View Sites, Echo, SOC/AI)
-│   └── siberpress-wasm/   # wasm-bindgen bridge compiling siberpress-sim -> WebAssembly
+│   └── cyberpress-wasm/   # wasm-bindgen bridge compiling cyberpress-sim -> WebAssembly
 └── web/                   # Editorial UI (Vite + TypeScript + xterm.js + Three.js + SVG)
 ```
 
@@ -63,10 +63,10 @@ siberpress/
 # 1. Run Rust checks & unit tests
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p siberpress-sim
+cargo test -p cyberpress-sim
 
 # 2. Build Rust -> WebAssembly package
-wasm-pack build crates/siberpress-wasm --target web --release --out-dir ../../web/src/wasm-pkg
+wasm-pack build crates/cyberpress-wasm --target web --release --out-dir ../../web/src/wasm-pkg
 
 # 3. Run the web frontend
 cd web
@@ -76,9 +76,19 @@ npm run dev
 
 ---
 
+## Contributing & Collaboration
+
+**CyberPress is open for community collaboration!** Bug fixes, new interactive labs, additional language translations, 3D models, accessibility improvements, and SOC/CTF scenarios are all welcome.
+
+- Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, testing commands, and PR guidelines.
+- Browse **[good first issue](https://github.com/wwerrss/cyberpress/labels/good%20first%20issue)** or **[help wanted](https://github.com/wwerrss/cyberpress/labels/help%20wanted)** to pick up your first task.
+- Review our **[Code of Conduct](CODE_OF_CONDUCT.md)** and **[Security Policy](SECURITY.md)**.
+
+---
+
 ## Ethics & Legal Notice
 
-All cybersecurity exercises, scanners, phishing samples, and payloads in SiberPress execute **100% inside an isolated local browser sandbox** for legal, educational practice only.
+All cybersecurity exercises, scanners, phishing samples, and payloads in CyberPress execute **100% inside an isolated local browser sandbox** for legal, educational practice only.
 
 ## License
 

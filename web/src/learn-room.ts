@@ -63,7 +63,7 @@ function getModulePedagogy(modNum: number): ModulePedagogyExtra {
           : "Salah! RAM bersifat volatile (meja kerja sementara), sedangkan SSD/NVMe menyimpan data permanen.",
         proTip: en
           ? "In the 3D Cold Boot Lab, click any component on the bench to automatically zoom-inspect its physical shape!"
-          : "Di Lab 3D Cold Boot v4.1, klik komponen di atas meja untuk otomatis zoom inspeksi bentuk fisiknya!",
+          : "Di Lab 3D Cold Boot v4.2, klik komponen di atas meja untuk otomatis zoom inspeksi bentuk fisiknya!",
         whyMatters: en
           ? "Understanding CPU, RAM (Stack/Heap) & Storage is the foundation for Rust Ownership, in-memory malware, and disk forensics!"
           : "Memahami CPU, RAM (Stack/Heap), & Storage adalah fondasi utama untuk mengerti Ownership di Rust, malware in-memory, dan forensik disk!",
@@ -110,13 +110,13 @@ function getModulePedagogy(modNum: number): ModulePedagogyExtra {
           : "Hampir setiap investigasi SOC & Pentest dimulai dari DNS: mencari subdomain tersembunyi, memeriksa SPF/TXT anti-phishing, dan melacak server C2!",
         pillCommands: en
           ? [
-              ["nslookup siberpress.lab", "Resolve domain to IP & inspect A, MX, CNAME, TXT records"],
-              ["dig siberpress.lab", "Fast, concise Linux DNS lookup utility"],
+              ["nslookup cyberpress.lab", "Resolve domain to IP & inspect A, MX, CNAME, TXT records"],
+              ["dig cyberpress.lab", "Fast, concise Linux DNS lookup utility"],
               ["cat /etc/hosts", "View local static host mappings checked before public DNS"]
             ]
           : [
-              ["nslookup siberpress.lab", "Menerjemahkan domain ke IP / cek record A, MX, CNAME, TXT"],
-              ["dig siberpress.lab", "Query DNS cepat & ringkas favorit engineer Linux"],
+              ["nslookup cyberpress.lab", "Menerjemahkan domain ke IP / cek record A, MX, CNAME, TXT"],
+              ["dig cyberpress.lab", "Query DNS cepat & ringkas favorit engineer Linux"],
               ["cat /etc/hosts", "Melihat peta domain lokal prioritas pertama sebelum DNS publik"]
             ],
         tableTitle: en ? "Comparison: Domain Name vs Direct Shared IP" : "Perbandingan: Domain Langsung vs Akses IP Shared",
@@ -193,13 +193,13 @@ function getModulePedagogy(modNum: number): ModulePedagogyExtra {
           : "90% celah Web Security (OWASP, IDOR, Auth Bypass, XSS) terjadi karena salah paham cara kerja HTTP Headers, Cookies, dan Status Codes!",
         pillCommands: en
           ? [
-              ["curl -i https://siberpress.lab", "Send HTTP request & display full Response Headers"],
-              ["curl -i https://siberpress.lab/ws", "Inspect WebSocket 101 Switching Protocols upgrade"],
+              ["curl -i https://cyberpress.lab", "Send HTTP request & display full Response Headers"],
+              ["curl -i https://cyberpress.lab/ws", "Inspect WebSocket 101 Switching Protocols upgrade"],
               ["devtools inspect", "Inspect simulated Chrome DevTools Network & WASM log"]
             ]
           : [
-              ["curl -i https://siberpress.lab", "Mengirim HTTP request & menampilkan seluruh Response Headers"],
-              ["curl -i https://siberpress.lab/ws", "Menguji upgrade protokol real-time WebSocket 101"],
+              ["curl -i https://cyberpress.lab", "Mengirim HTTP request & menampilkan seluruh Response Headers"],
+              ["curl -i https://cyberpress.lab/ws", "Menguji upgrade protokol real-time WebSocket 101"],
               ["devtools inspect", "Mengaudit simulasi Network & biner WASM Chrome DevTools"]
             ],
         tableTitle: en ? "Comparison: HTTP vs HTTPS vs WebSocket" : "Perbandingan: HTTP vs HTTPS vs WebSocket",
@@ -321,14 +321,14 @@ function getModulePedagogy(modNum: number): ModulePedagogyExtra {
           : "Salah membedakan Encoding, Hashing, dan Enkripsi adalah penyebab utama kebocoran jutaan password database di dunia nyata!",
         pillCommands: en
           ? [
-              ["sha256 siberpress", "Compute a deterministic one-way SHA-256 fingerprint"],
-              ["b64encode siberpress", "Encode text into reversible Base64 format"],
-              ["b64decode U2liZXJQcmVzcw==", "Decode Base64 text without needing any secret key"]
+              ["sha256 cyberpress", "Compute a deterministic one-way SHA-256 fingerprint"],
+              ["b64encode cyberpress", "Encode text into reversible Base64 format"],
+              ["b64decode Q3liZXJQcmVzcw==", "Decode Base64 text without needing any secret key"]
             ]
           : [
-              ["sha256 siberpress", "Menghitung sidik jari hash SHA-256 satu arah"],
-              ["b64encode siberpress", "Mengubah teks menjadi format encoding Base64"],
-              ["b64decode U2liZXJQcmVzcw==", "Mengembalikan teks Base64 tanpa membutuhkan kunci"]
+              ["sha256 cyberpress", "Menghitung sidik jari hash SHA-256 satu arah"],
+              ["b64encode cyberpress", "Mengubah teks menjadi format encoding Base64"],
+              ["b64decode Q3liZXJQcmVzcw==", "Mengembalikan teks Base64 tanpa membutuhkan kunci"]
             ],
         tableTitle: en ? "Essential Distinction: Encoding vs Hashing vs Encryption" : "Perbandingan Wajib: Encoding vs Hashing vs Enkripsi",
         tableHeaders: en ? ["Technique", "Reversible?", "Primary Purpose"] : ["Teknik", "Bisa Dibalik?", "Kegunaan Utama"],
@@ -456,12 +456,12 @@ function getModulePedagogy(modNum: number): ModulePedagogyExtra {
         tableRows: en
           ? [
               ["Primary Focus", "Find & ethically test weaknesses", "SIEM detection, SOC triage & patching"],
-              ["Core Tools", "Scanner, Curl, SiberScan, CTF", "Firewall, SIEM, Threat Hunt, Rust"],
+              ["Core Tools", "Scanner, Curl, CyberScan, CTF", "Firewall, SIEM, Threat Hunt, Rust"],
               ["End Goal", "Prove real risk ethically", "Harden system resilience"]
             ]
           : [
               ["Fokus Utama", "Menemukan & menguji celah legal", "Deteksi SIEM, triase SOC, & patching"],
-              ["Alat Andalan", "Scanner, Curl, SiberScan, CTF", "Firewall, SIEM, Threat Hunt, Rust"],
+              ["Alat Andalan", "Scanner, Curl, CyberScan, CTF", "Firewall, SIEM, Threat Hunt, Rust"],
               ["Tujuan Akhir", "Buktikan risiko nyata secara etis", "Memperkuat ketahanan sistem"]
             ],
         primaryViewSite: modNum === 6 ? { kind: "site-lan", cta: en ? "📡 View Site: LAN Topologies & Ping" : "📡 View Site: Topologi LAN & Ping" } : null
@@ -639,7 +639,7 @@ export function renderLearnRoomPane(
   }
   if (mod.number === 1 || mod.number === 6 || mod.number === 16) {
     shortcutBtns.push(
-      `<button type="button" class="btn-outline accent-cobalt shortcut-btn" id="btn-open-osint-shortcut">🔎 SIBERSCAN / CVE</button>`
+      `<button type="button" class="btn-outline accent-cobalt shortcut-btn" id="btn-open-osint-shortcut">🔎 CYBERSCAN / CVE</button>`
     );
   }
   if (mod.number === 19 || mod.number === 20) {
@@ -877,8 +877,8 @@ export function renderLearnRoomPane(
 
     <footer class="legal-footer">
       <strong>${t("Legal & Sandbox:", "Legal & Sandbox:")}</strong> ${t(
-        "All SiberPress v4.1 simulations run 100% locally in your browser via Rust WASM (0 bytes sent out, 0 hourly limits, 0 paywall, MIT Open-Source).",
-        "Seluruh simulasi SiberPress v4.1 berjalan 100% lokal di browser via Rust WASM (0 byte dikirim keluar, 0 limit jam, 0 paywall, Open-Source MIT)."
+        "All CyberPress v4.2 simulations run 100% locally in your browser via Rust WASM (0 bytes sent out, 0 hourly limits, 0 paywall, MIT Open-Source).",
+        "Seluruh simulasi CyberPress v4.2 berjalan 100% lokal di browser via Rust WASM (0 byte dikirim keluar, 0 limit jam, 0 paywall, Open-Source MIT)."
       )}
     </footer>
   `;

@@ -3951,7 +3951,7 @@ body {
   border-radius: 7px;
 }
 
-/* OrbitSiber AI Agent + Inspector Trace Split */
+/* OrbitCyber AI Agent + Inspector Trace Split */
 .agent-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -5198,7 +5198,7 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
 }
 
-/* ==================== v4.1 SETTINGS MODAL, STREAK POPOVER & 100% CLICKABLE POLISH ==================== */
+/* ==================== v4.2 SETTINGS MODAL, STREAK POPOVER & 100% CLICKABLE POLISH ==================== */
 .streak-pill,
 .xp-badge,
 .clickable-chip,

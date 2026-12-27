@@ -2,7 +2,7 @@ import { getLang, t } from "./i18n";
 import type { LearningModule, ProgressSnapshot } from "./types";
 
 export function getRankTitle(xp: number): string {
-  if (xp >= 2400) return t("SiberPress Grandmaster", "Grandmaster SiberPress");
+  if (xp >= 2400) return t("CyberPress Grandmaster", "Grandmaster CyberPress");
   if (xp >= 1600) return "Cyber Defender";
   if (xp >= 1000) return t("Rust & WASM Architect", "Arsitek Rust & WASM");
   if (xp >= 500) return t("Network & Linux Technician", "Teknisi Jaringan & Linux");
@@ -66,7 +66,7 @@ export function renderSkillTreeModal(
   const overlay = document.createElement("div");
   overlay.className = "st-overlay";
   overlay.innerHTML = `
-    <div class="st-modal" role="dialog" aria-label="${t("SiberPress 21-Module Curriculum Map", "Peta Kurikulum 21 Modul SiberPress")}">
+    <div class="st-modal" role="dialog" aria-label="${t("CyberPress 21-Module Curriculum Map", "Peta Kurikulum 21 Modul CyberPress")}">
       <div class="st-header">
         <div>
           <span class="tier-kicker">${t("FULL CURRICULUM · 0 LIMITS · MODULE 0 — MODULE 20", "KURIKULUM LENGKAP · 0 LIMIT · MODUL 0 — MODUL 20")}</span>

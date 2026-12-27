@@ -1,0 +1,53 @@
+name: Bug Report
+description: Report a broken button, UI glitch, 3D issue, or WASM simulation bug in CyberPress.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **CyberPress**! Please fill out the details below so maintainers or contributors can reproduce and fix the bug quickly.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Dashboard & Navigation
+        - Learn Hub & Roadmap
+        - Learn Room (Tasks / Quizzes / Echo Mentor)
+        - Interactive View Sites (DNS / HTTP / LAN / Forensics / Phishing / Crypto)
+        - Practice Arena (SOC / CISO / Threat Hunting / Tabletop / CTF)
+        - 3D Cold Boot Hardware Lab
+        - Profile / Skill Radar / Settings (EN/ID)
+        - Rust WASM Engine / CLI Terminal
+        - Build / CI / Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly.
+      placeholder: Clicking X did not respond / showed wrong output...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open CyberPress
+        2. Click '...'
+        3. Observe '...'
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser, OS & Language Setting
+      placeholder: e.g. Chrome 131 on Windows 11 · English / Bahasa Indonesia
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or Console Errors (Optional)
+      description: Paste any DevTools console errors or screenshots here.

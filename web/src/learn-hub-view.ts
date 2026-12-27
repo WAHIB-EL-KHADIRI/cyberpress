@@ -146,8 +146,8 @@ export function renderLearnHubView(
           <span class="tier-kicker">${t("CHOOSE YOUR CYBERSECURITY SPECIALIZATION", "PILIH SPESIALISASI KARIER CYBER SECURITY")}</span>
           <h2>${
             lang === "en"
-              ? "4 <em>SiberPress</em> Career Tracks — All 100% Free!"
-              : "4 Jalur Karier <em>SiberPress</em> — Semua Terbuka 100% Gratis!"
+              ? "4 <em>CyberPress</em> Career Tracks — All 100% Free!"
+              : "4 Jalur Karier <em>CyberPress</em> — Semua Terbuka 100% Gratis!"
           }</h2>
           <p>${t(
             "Click any path card to inspect the full clickable syllabus & jump straight into its interactive labs. Not sure where to begin?",
@@ -197,8 +197,8 @@ export function renderLearnHubView(
         <span class="tier-kicker">${t("AI UPSKILLING · 100% FREE (ZERO PAYWALL)", "AI UPSKILLING · 100% GRATIS (TANPA PAYWALL)")}</span>
         <h2>${lang === "en" ? "AI Security &amp; <em>Agentic AI Security</em>" : "Keamanan AI &amp; <em>Agentic AI Security</em>"}</h2>
         <p>${t(
-          "Learn AI security fundamentals, Prompt Injection, Agent Hijacking & dissect live sub-agent tool traces with <strong>OrbitSiber AI Agent + Inspector Trace</strong>!",
-          "Pelajari fondasi AI, Prompt Injection, Agent Hijacking, & bedah eksekusi sub-agent secara langsung menggunakan <strong>OrbitSiber AI Agent + Inspector Trace</strong>!"
+          "Learn AI security fundamentals, Prompt Injection, Agent Hijacking & dissect live sub-agent tool traces with <strong>OrbitCyber AI Agent + Inspector Trace</strong>!",
+          "Pelajari fondasi AI, Prompt Injection, Agent Hijacking, & bedah eksekusi sub-agent secara langsung menggunakan <strong>OrbitCyber AI Agent + Inspector Trace</strong>!"
         )}</p>
         <div class="dash-hero-actions">
           <button type="button" class="btn-primary" id="btn-launch-ai-sandbox">
@@ -267,7 +267,7 @@ export function renderLearnHubView(
           "Lab kilat 15 menit yang membedah celah populer (React2Shell, OpenSSH Hardening, & AI Agent Shortcut) beserta cara mitigasinya."
         )}</p>
         <button type="button" class="btn-outline accent-cobalt" id="btn-open-cve-db">
-          🔎 ${t("OPEN SIBERSCAN, SIBERDETECT & CVE DB MINI-APP", "BUKA MINI-APP SIBERSCAN, SIBERDETECT & CVE DB")}
+          🔎 ${t("OPEN CYBERSCAN, CYBERDETECT & CVE DB MINI-APP", "BUKA MINI-APP CYBERSCAN, CYBERDETECT & CVE DB")}
         </button>
       </div>
       <div class="hub-grid">${cards}</div>`;
@@ -368,7 +368,7 @@ export function renderLearnHubView(
         handlers.onOpenPractice("tabletop");
       } else if (secText.includes("ctf")) {
         handlers.onOpenPractice("challenges");
-      } else if (secText.includes("siberscan") || secText.includes("siberdetect")) {
+      } else if (secText.includes("cyberscan") || secText.includes("cyberdetect")) {
         handlers.onOpenOsintMiniApp();
       } else if (secText.includes("inspector") || secText.includes("agent") || secText.includes("prompt") || secText.includes("ai")) {
         handlers.onOpenAiSandbox();
@@ -406,8 +406,8 @@ export function renderLearnHubView(
             )
           : pick === "pentester"
             ? t(
-                "Recommended: 🔴 Penetration Tester Track (Jr Pentester -> OWASP -> CTF Challenges)! Try SiberScan & CTF Arena.",
-                "Rekomendasi: Jalur 🔴 Penetration Tester (Jr Pentester -> OWASP -> CTF Challenges)! Coba mini-app SiberScan & Arena Challenges."
+                "Recommended: 🔴 Penetration Tester Track (Jr Pentester -> OWASP -> CTF Challenges)! Try CyberScan & CTF Arena.",
+                "Rekomendasi: Jalur 🔴 Penetration Tester (Jr Pentester -> OWASP -> CTF Challenges)! Coba mini-app CyberScan & Arena Challenges."
               )
             : pick === "engineer"
               ? t(
@@ -415,8 +415,8 @@ export function renderLearnHubView(
                   "Rekomendasi: Jalur 🟠 Security Engineer (Rust/Axum -> DevSecOps -> Tabletop Trade-off)! Cocok buat kamu yang suka membangun sistem kokoh."
                 )
               : t(
-                  "Recommended: 🟣 AI & Agentic Security Track! Launch OrbitSiber AI Agent + Inspector Trace Sandbox now.",
-                  "Rekomendasi: Jalur 🟣 AI & Agentic Security! Langsung coba OrbitSiber AI Agent + Inspector Trace Sandbox."
+                  "Recommended: 🟣 AI & Agentic Security Track! Launch OrbitCyber AI Agent + Inspector Trace Sandbox now.",
+                  "Rekomendasi: Jalur 🟣 AI & Agentic Security! Langsung coba OrbitCyber AI Agent + Inspector Trace Sandbox."
                 );
       handlers.onUiChange();
     });

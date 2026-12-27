@@ -224,7 +224,7 @@ export class Hardware3DLab {
                      <h4>${escapeHtml(sc.title)}</h4>
                      <p class="cf-narrative">${escapeHtml(sc.briefing)}</p>
                      <div class="cf-steps">
-                       <strong>${t("Cold Boot v4.1 Procedure:", "Prosedur Cold Boot v4.1:")}</strong>
+                       <strong>${t("Cold Boot v4.2 Procedure:", "Prosedur Cold Boot v4.2:")}</strong>
                        <ol>
                          <li>${t(
                            "Click any 3D component on the left bench to <strong>zoom-inspect</strong> &amp; select it (or click the 3D <strong>Manila Case File</strong> on the corner!).",
@@ -652,7 +652,7 @@ export class Hardware3DLab {
 
       ctx.fillStyle = "#f8fafc";
       ctx.font = "bold 20px monospace";
-      ctx.fillText("SIBERPRESS AM5-PRO v4.0", 38, 468);
+      ctx.fillText("CYBERPRESS AM5-PRO v4.0", 38, 468);
       ctx.font = "13px monospace";
       ctx.fillStyle = "#bbf7d0";
       ctx.fillText("PCIe 5.0 · DDR5 QUAD · RUST-VERIFIED", 38, 490);
@@ -720,7 +720,7 @@ export class Hardware3DLab {
       ctx.fillText("1110", 248, 160);
       ctx.font = "bold 16px monospace";
       ctx.fillStyle = "#94a3b8";
-      ctx.fillText("SIBERPRESS LAB", 340, 110);
+      ctx.fillText("CYBERPRESS LAB", 340, 110);
     }
     const tex = new THREE.CanvasTexture(canvas);
     this.proceduralTextures.push(tex);
@@ -1551,7 +1551,7 @@ export class Hardware3DLab {
         );
       } else {
         ctx.fillStyle = "#4ade80";
-        ctx.fillText("FORENSIC RECOVERY SYSTEM v4.1", 24, 58);
+        ctx.fillText("FORENSIC RECOVERY SYSTEM v4.2", 24, 58);
         ctx.font = "14px monospace";
         ctx.fillStyle = "#94a3b8";
         ctx.fillText("Awaiting machine assembly...", 24, 96);

@@ -1,4 +1,4 @@
-//! Pure-Rust writable virtual Linux filesystem for SiberPress v1.0.
+//! Pure-Rust writable virtual Linux filesystem for CyberPress v1.0.
 //! Supports directories, hidden dotfiles, permissions (`chmod`), pipes (`grep`),
 //! redirects (`>`, `>>`), `find`, `cp`, `mv`, `rm`, and pre-seeded lab files across Tiers 1-6.
 
@@ -44,7 +44,7 @@ impl VirtualFs {
             "/srv",
             "/srv/web",
             "/opt",
-            "/opt/siberpress",
+            "/opt/cyberpress",
         ] {
             dirs.insert(d.to_string());
         }
@@ -63,7 +63,7 @@ impl VirtualFs {
         add(
             "/home/student/README.txt",
             "-rw-r--r--",
-            "Selamat datang di SiberPress v1.0 (Rust -> WebAssembly Sandbox)!\n\
+            "Selamat datang di CyberPress v1.0 (Rust -> WebAssembly Sandbox)!\n\
              Seluruh 21 Modul (Modul 0 s.d. Modul 20) berjalan 100% lokal di browser.\n\
              0 biaya server, 0 limit jam harian, 100% legal & terisolasi.\n\
              Ketik `help` untuk melihat semua perintah, atau klik chip eksperimen di panel kiri.",
@@ -104,7 +104,7 @@ impl VirtualFs {
             "/home/student/project/Cargo.toml",
             "-rw-r--r--",
             "[package]\n\
-             name = \"siberpress-demo\"\n\
+             name = \"cyberpress-demo\"\n\
              version = \"0.1.0\"\n\
              edition = \"2024\"\n\n\
              [dependencies]\n\
@@ -152,7 +152,7 @@ impl VirtualFs {
              10.10.2.10      laptop-student.local\n\
              10.10.2.1       fw-gateway.local\n\
              10.10.2.50      srv-app.local\n\
-             104.21.40.10    lab.siberpress.id",
+             104.21.40.10    lab.cyberpress.dev",
         );
 
         add(
@@ -174,7 +174,7 @@ impl VirtualFs {
             "/etc/sudoers.d/student",
             "-r--r-----",
             "# Audit PrivEsc (Modul 18)\n\
-             student ALL=(root) NOPASSWD: /usr/bin/systemctl status siberpress",
+             student ALL=(root) NOPASSWD: /usr/bin/systemctl status cyberpress",
         );
 
         add(
@@ -235,7 +235,7 @@ impl VirtualFs {
         );
 
         add(
-            "/opt/siberpress/Dockerfile",
+            "/opt/cyberpress/Dockerfile",
             "-rw-r--r--",
             "FROM rust:1.88-slim AS builder\n\
              # Audit Keamanan Container (Modul 18):\n\
@@ -244,10 +244,10 @@ impl VirtualFs {
         );
 
         add(
-            "/opt/siberpress/curriculum.toml",
+            "/opt/cyberpress/curriculum.toml",
             "-rw-r--r--",
             "[platform]\n\
-             name = \"SiberPress\"\n\
+             name = \"CyberPress\"\n\
              version = \"1.0.0\"\n\
              modules_total = 21\n\
              tiers = 6\n\

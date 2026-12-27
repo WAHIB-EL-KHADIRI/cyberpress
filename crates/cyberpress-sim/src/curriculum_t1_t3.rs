@@ -64,18 +64,18 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
             subtitle: "Review lulusan Modul 1: DNS 1.1.1.1, Cloudflare Error 1003, Host Header & Not Secure.".into(),
             mode_tags: vec!["REVIEW".into(), "DNS".into(), "VISUAL 2D".into()],
             analogy_md: "Analogi **buku kontak HP & mal besar**:\n\
-                         - **Domain** (`lab.siberpress.id`) = nama teman yang mudah dihafal; **IP Address** (`104.21.40.10`) = nomor telepon aslinya.\n\
+                         - **Domain** (`lab.cyberpress.dev`) = nama teman yang mudah dihafal; **IP Address** (`104.21.40.10`) = nomor telepon aslinya.\n\
                          - **DNS** (`1.1.1.1` / `8.8.8.8`) = buku telepon raksasa yang menerjemahkan nama domain jadi IP.\n\
                          - **Shared IP & Error 1003** = satu alamat gedung mal dipakai ratusan toko; kalau kamu datang cuma sebut alamat IP tanpa **Host Header** (nama toko), satpam Cloudflare langsung menolak (`Error 1003`) dan browser menampilkan `Not secure` karena sertifikat SSL terbit untuk nama domain, bukan angka IP!".into(),
             experiments: vec![
-                "nslookup lab.siberpress.id".into(),
+                "nslookup lab.cyberpress.dev".into(),
                 "curl http://104.21.40.10".into(),
-                "curl http://lab.siberpress.id".into(),
+                "curl http://lab.cyberpress.dev".into(),
             ],
             hints: vec![
                 "Bandingkan hasil mengakses IP langsung vs mengakses lewat nama domain.".into(),
-                "Coba `curl http://104.21.40.10` (lihat Error 1003) lalu `curl http://lab.siberpress.id`.".into(),
-                "Kirim flag yang muncul dari `curl http://lab.siberpress.id` dengan `submit FLAG{DNS_HOST_HEADER_PAHAM}`.".into(),
+                "Coba `curl http://104.21.40.10` (lihat Error 1003) lalu `curl http://lab.cyberpress.dev`.".into(),
+                "Kirim flag yang muncul dari `curl http://lab.cyberpress.dev` dengan `submit FLAG{DNS_HOST_HEADER_PAHAM}`.".into(),
             ],
             quizzes: vec![
                 QuizQuestion {
@@ -106,7 +106,7 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
                 title: "Verifikasi DNS & Host Header".into(),
                 team: "FONDASI".into(),
                 xp: 50,
-                description: "Uji error 1003 pada `104.21.40.10`, lalu kirim permintaan valid ke `http://lab.siberpress.id`.".into(),
+                description: "Uji error 1003 pada `104.21.40.10`, lalu kirim permintaan valid ke `http://lab.cyberpress.dev`.".into(),
                 expected_flag: "FLAG{DNS_HOST_HEADER_PAHAM}".into(),
             }],
         },
@@ -254,7 +254,7 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
                 "curl -v http://srv-app.local:3000/api/status".into(),
             ],
             hints: vec![
-                "Kamu bisa tekan `F12` di browser sungguhan untuk melihat `siberpress_wasm_bg.wasm` di tab Network -> Wasm!".into(),
+                "Kamu bisa tekan `F12` di browser sungguhan untuk melihat `cyberpress_wasm_bg.wasm` di tab Network -> Wasm!".into(),
                 "Di terminal lab, jalankan `inspect devtools wasm` untuk audit seluruh tab DevTools.".into(),
                 "Kirim hasilnya dengan `submit FLAG{DEVTOOLS_INSPECTOR_PRO}`.".into(),
             ],
@@ -268,7 +268,7 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
                 },
                 QuizQuestion {
                     id: "q4-2".into(),
-                    prompt: "Di mana progres auto-save SiberPress disimpan secara lokal di browser?".into(),
+                    prompt: "Di mana progres auto-save CyberPress disimpan secara lokal di browser?".into(),
                     options: vec!["Tab Application -> Local Storage".into(), "BIOS Laptop".into(), "DNS 1.1.1.1".into()],
                     correct_index: 0,
                     explanation: "Tepat! `localStorage` tampil rapi di tab Application DevTools.".into(),
@@ -279,7 +279,7 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
                 title: "Audit X-Ray DevTools & Binary WASM".into(),
                 team: "DEBUG".into(),
                 xp: 80,
-                description: "Jalankan inspektor DevTools pada mesin SiberPress WASM untuk memverifikasi aset & TLS.".into(),
+                description: "Jalankan inspektor DevTools pada mesin CyberPress WASM untuk memverifikasi aset & TLS.".into(),
                 expected_flag: "FLAG{DEVTOOLS_INSPECTOR_PRO}".into(),
             }],
         },
@@ -400,7 +400,7 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
                          - **Branch (`git checkout -b`)** = jalur eksperimen terpisah agar cabang utama (`main`) tidak pernah rusak.\n\
                          - **Staging (`git add`)** = keranjang pilihan perubahan sebelum disimpan.\n\
                          - **Commit (`git commit -m`)** = titik simpan permanen dengan catatan sejarah yang jelas.\n\
-                         - **GitHub Actions (CI)** = robot penguji otomatis (persis yang mengetes SiberPress Rust + WASM di cloud tanpa bikin laptopmu panas!).".into(),
+                         - **GitHub Actions (CI)** = robot penguji otomatis (persis yang mengetes CyberPress Rust + WASM di cloud tanpa bikin laptopmu panas!).".into(),
             experiments: vec![
                 "git status".into(),
                 "git checkout -b feat/modul7".into(),
@@ -503,7 +503,7 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
             title: "Frontend Web Modern & Split View".into(),
             subtitle: "HTML semantik, CSS Grid/Flexbox responsif, TypeScript DOM, `fetch` & JSON.".into(),
             mode_tags: vec!["FRONTEND".into(), "CSS GRID".into(), "TS".into()],
-            analogy_md: "Website editorial seperti **SiberPress** ini dibangun dari 3 lapisan yang saling melengkapi:\n\
+            analogy_md: "Website editorial seperti **CyberPress** ini dibangun dari 3 lapisan yang saling melengkapi:\n\
                          - **HTML Semantik** = struktur kerangka bangunan (`<header>`, `<main>`, `<section>` — ramah screen reader & SEO).\n\
                          - **CSS Grid & Flexbox** = arsitek tata letak: di layar desktop otomatis membagi **Split View 2 kolom**, di layar HP otomatis berubah jadi tab toggle nyaman!\n\
                          - **TypeScript + JSON** = saraf penghubung yang mengobrol dengan mesin Rust WASM & API tanpa salah tipe data.".into(),
@@ -556,7 +556,7 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
             mode_tags: vec!["XTERM.JS".into(), "SVG 2D".into(), "SANDBOX".into()],
             analogy_md: "Kenapa browser **melarang** website mengirim paket `ping` atau `nmap` sungguhan (*raw socket*)?\n\
                          - Bayangkan kalau sembarang website iklan boleh memindai router Wi-Fi dan CCTV rumahmu diam-diam — gawat kan?! Karena itu browser memagari tab web dalam **Sandbox Ketat**.\n\
-                         - **Solusi Arsitektur SiberPress**: **`xterm.js`** menggambar terminal cantik di layar, **SVG 2D** menganimasikan paket Hijau/Merah/Kuning, sementara **Rust -> WASM** menjalankan jaringan virtualnya 100% aman di memori browser!".into(),
+                         - **Solusi Arsitektur CyberPress**: **`xterm.js`** menggambar terminal cantik di layar, **SVG 2D** menganimasikan paket Hijau/Merah/Kuning, sementara **Rust -> WASM** menjalankan jaringan virtualnya 100% aman di memori browser!".into(),
             experiments: vec![
                 "inspect topology".into(),
                 "ws ping".into(),
@@ -580,14 +580,14 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
                 },
                 QuizQuestion {
                     id: "q10-2".into(),
-                    prompt: "Di SiberPress, siapa yang memproses perintah seperti `scan` dan `ufw` di dalam browser?".into(),
+                    prompt: "Di CyberPress, siapa yang memproses perintah seperti `scan` dan `ufw` di dalam browser?".into(),
                     options: vec![
                         "Mesin simulasi Rust yang dikompilasi ke WebAssembly (WASM)".into(),
                         "Server TryHackMe berbayar".into(),
                         "Printer lokal".into(),
                     ],
                     correct_index: 0,
-                    explanation: "Tepat! Itulah rahasia kenapa SiberPress 100% gratis, instan, dan 0 limit jam harian!".into(),
+                    explanation: "Tepat! Itulah rahasia kenapa CyberPress 100% gratis, instan, dan 0 limit jam harian!".into(),
                 },
             ],
             flags: vec![FlagMission {
@@ -612,7 +612,7 @@ pub fn modules_tiers_1_to_3() -> Vec<LearningModule> {
                          - **Berbasis Konfigurasi Data (JSON/TOML dari Rust)**: satu mesin 3D bisa menampilkan **4 lab berbeda** — **Rakit PC Desktop**, **Jaringan Kantor**, **Server Rack Data Center**, dan **Lab Forensik Disk Write-Blocker**!\n\
                          - Klik tab **`LAB 3D (THREE.JS)`** di panel kanan atas sekarang: putar kameranya dengan drag mouse, pilih komponen, lalu klik langsung slot 3D-nya sampai sistem menyala hijau!".into(),
             experiments: vec![
-                "cat /opt/siberpress/curriculum.toml".into(),
+                "cat /opt/cyberpress/curriculum.toml".into(),
             ],
             hints: vec![
                 "Klik tab **LAB 3D (THREE.JS)** di pojok kanan atas untuk masuk ke meja kerja 3D interaktif.".into(),
