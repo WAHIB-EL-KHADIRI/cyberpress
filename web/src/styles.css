@@ -5158,3 +5158,42 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* v4.0.1 Layout Polish: Single-Row Scrollable Lab Topbar, Crisp 3-Col Echo & Auto-Fit DNS Hops */
+.lab-topbar {
+  flex-wrap: nowrap;
+  padding: 6px 10px;
+}
+
+.lab-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+  min-width: 0;
+}
+
+.lab-tab {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 5px 8px;
+  font-size: 10px;
+}
+
+.room-3col-shell.echo-docked {
+  grid-template-columns: 256px minmax(0, 1fr);
+}
+
+.room-3col-shell.echo-docked .split-view {
+  min-width: 0;
+}
+
+.echo-dock-col {
+  height: calc(100vh - 96px);
+  top: 96px;
+  overflow: hidden;
+}
+
+.vs-hops-row {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
