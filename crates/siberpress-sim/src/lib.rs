@@ -1,5 +1,5 @@
-//! Pure-Rust interactive simulation engine for **SiberPress v1.0**.
-//! Compiles cleanly to native targets (for fast `cargo test`) and to `wasm32-unknown-unknown`.
+//! Pure-Rust interactive simulation engine for **SiberPress v2.0**.
+//! Compiles cleanly to native targets (`cargo test`) and to `wasm32-unknown-unknown`.
 
 pub mod curriculum;
 pub mod curriculum_t1_t3;
@@ -7,10 +7,11 @@ pub mod curriculum_t4_t6;
 pub mod fs;
 pub mod hardware3d;
 pub mod labs;
+pub mod mentor;
 pub mod network;
 pub mod shell;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -18,15 +19,47 @@ use crate::curriculum::{LearningModule, default_modules};
 use crate::fs::VirtualFs;
 use crate::hardware3d::{HardwareLabEngine, HardwareScenario, SlotValidationResult};
 use crate::labs::LabSubsystems;
+use crate::mentor::{
+    BadgeInfo, GlossaryEntry, MentorResponse, compute_badges, default_glossary, mentor_advice,
+};
 use crate::network::{CustomLabConfig, NetworkSnapshot, VirtualNetwork};
 use crate::shell::{CommandOutput, autocomplete_commands, execute_line};
 
-/// Exportable & auto-saved user progress snapshot.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+fn default_learner_name() -> String {
+    "Wwerss".to_string()
+}
+
+/// Exportable & auto-saved user progress snapshot (backward-compatible with v1.0 JSON).
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProgressSnapshot {
+    #[serde(default)]
     pub xp: u32,
+    #[serde(default)]
     pub solved_flags: BTreeSet<String>,
+    #[serde(default)]
     pub solved_quizzes: BTreeSet<String>,
+    #[serde(default)]
+    pub completed_tasks: BTreeSet<String>,
+    #[serde(default)]
+    pub bookmarked_modules: BTreeSet<String>,
+    #[serde(default)]
+    pub activity_dates: BTreeMap<String, u32>,
+    #[serde(default = "default_learner_name")]
+    pub learner_name: String,
+}
+
+impl Default for ProgressSnapshot {
+    fn default() -> Self {
+        Self {
+            xp: 0,
+            solved_flags: BTreeSet::new(),
+            solved_quizzes: BTreeSet::new(),
+            completed_tasks: BTreeSet::new(),
+            bookmarked_modules: BTreeSet::new(),
+            activity_dates: BTreeMap::new(),
+            learner_name: default_learner_name(),
+        }
+    }
 }
 
 /// Complete state payload synced from Rust WASM to the TypeScript UI.
@@ -37,10 +70,12 @@ pub struct UiStateSnapshot {
     pub network: NetworkSnapshot,
     pub modules: Vec<LearningModule>,
     pub hardware_scenarios: Vec<HardwareScenario>,
+    pub glossary: Vec<GlossaryEntry>,
+    pub badges: Vec<BadgeInfo>,
 }
 
 /// Complete lab session managing virtual Linux FS, simulated TCP/UDP network,
-/// domain labs (Git/Python/Rust/SQL/Crypto/OWASP/Docker), 3D hardware validator, and XP/Flags.
+/// domain labs, Cold Boot 3D hardware validator, Mentor & XP/Flags.
 #[derive(Debug, Clone)]
 pub struct LabSession {
     pub fs: VirtualFs,
@@ -48,6 +83,7 @@ pub struct LabSession {
     pub hardware: HardwareLabEngine,
     pub labs: LabSubsystems,
     pub modules: Vec<LearningModule>,
+    pub glossary: Vec<GlossaryEntry>,
     pub progress: ProgressSnapshot,
 }
 
@@ -65,6 +101,7 @@ impl LabSession {
             hardware: HardwareLabEngine::new(),
             labs: LabSubsystems::default(),
             modules: default_modules(),
+            glossary: default_glossary(),
             progress: ProgressSnapshot::default(),
         }
     }
@@ -85,12 +122,69 @@ impl LabSession {
         self.labs = LabSubsystems::default();
     }
 
+    pub fn reset_progress_all(&mut self) {
+        let name = self.progress.learner_name.clone();
+        self.progress = ProgressSnapshot {
+            learner_name: name,
+            ..ProgressSnapshot::default()
+        };
+    }
+
     pub fn apply_custom_lab(&mut self, cfg: CustomLabConfig) -> Result<String, String> {
         self.network.apply_custom_lab(cfg)
     }
 
     pub fn clear_custom_lab(&mut self) {
         self.network.clear_custom_lab();
+    }
+
+    pub fn toggle_bookmark(&mut self, module_id: &str) -> bool {
+        if self.progress.bookmarked_modules.contains(module_id) {
+            self.progress.bookmarked_modules.remove(module_id);
+            false
+        } else {
+            self.progress.bookmarked_modules.insert(module_id.to_string());
+            true
+        }
+    }
+
+    pub fn mark_task_complete(&mut self, task_key: &str, date_str: &str) -> bool {
+        self.record_activity(date_str);
+        self.progress.completed_tasks.insert(task_key.to_string())
+    }
+
+    pub fn record_activity(&mut self, date_str: &str) {
+        let trimmed = date_str.trim();
+        if trimmed.len() == 10 {
+            let entry = self
+                .progress
+                .activity_dates
+                .entry(trimmed.to_string())
+                .or_insert(0);
+            *entry = entry.saturating_add(1);
+        }
+    }
+
+    pub fn set_learner_name(&mut self, name: &str) {
+        let clean = name.trim();
+        if !clean.is_empty() {
+            self.progress.learner_name = clean.chars().take(40).collect();
+        }
+    }
+
+    pub fn get_mentor_advice(
+        &self,
+        module_id: &str,
+        last_cmd: &str,
+        last_out: &str,
+    ) -> MentorResponse {
+        mentor_advice(
+            &self.modules,
+            &self.progress.solved_flags,
+            module_id,
+            last_cmd,
+            last_out,
+        )
     }
 
     /// Verify a student-submitted `FLAG{...}` against curriculum, 3D hardware, and active Custom Lab.
@@ -148,7 +242,7 @@ impl LabSession {
         (
             false,
             format!(
-                "Flag '{candidate}' belum cocok. Cek petunjuk bertingkat (Hints) atau jalankan eksperimen modul ini!"
+                "Flag '{candidate}' belum cocok. Cek pola format `FLAG{{...}}`, buka Progressive Hints, atau tanya Mentor!"
             ),
             0,
         )
@@ -184,7 +278,11 @@ impl LabSession {
         slot_id: &str,
         part_id: &str,
     ) -> SlotValidationResult {
-        let res = self.hardware.install_part(scenario_id, slot_id, part_id);
+        self.hardware.install_part(scenario_id, slot_id, part_id)
+    }
+
+    pub fn power_on_hardware(&mut self, scenario_id: &str) -> SlotValidationResult {
+        let res = self.hardware.power_on(scenario_id);
         if let Some(flag) = &res.unlocked_flag {
             let _ = self.submit_flag(flag);
         }
@@ -192,12 +290,15 @@ impl LabSession {
     }
 
     pub fn ui_state(&self) -> UiStateSnapshot {
+        let badges = compute_badges(&self.modules, &self.progress);
         UiStateSnapshot {
             cwd: self.fs.cwd.clone(),
             progress: self.progress.clone(),
             network: self.network.snapshot(),
             modules: self.modules.clone(),
             hardware_scenarios: self.hardware.list_scenarios().to_vec(),
+            glossary: self.glossary.clone(),
+            badges,
         }
     }
 
@@ -224,7 +325,7 @@ mod tests {
             assert!(!m.hints.is_empty(), "Modul {idx} harus punya hints");
         }
 
-        // Verify key walkthroughs across all 6 tiers!
+        // Verify key walkthroughs across all 6 tiers
         assert!(
             s.exec_command("cat /proc/cpuinfo")
                 .stdout
@@ -336,7 +437,6 @@ mod tests {
                 .contains("FLAG{SIBERPRESS_V1_PRODUKSI}")
         );
 
-        // Submit all expected curriculum flags and verify XP accumulates cleanly
         let all_flags: Vec<String> = s
             .modules
             .iter()
@@ -348,5 +448,15 @@ mod tests {
             assert!(xp > 0, "Flag {flag} harus memberi XP");
         }
         assert_eq!(s.progress.solved_flags.len(), all_flags.len());
+
+        // Check Mentor, Badges, Bookmarks, and v1.0 JSON backward compatibility
+        let advice = s.get_mentor_advice("modul-2", "nc 10.10.2.50 22", "[FILTERED/BLOCKED]");
+        assert_eq!(advice.suggested_command.as_deref(), Some("scan 10.10.2.50"));
+        assert!(s.ui_state().badges.iter().all(|b| b.unlocked));
+        assert!(s.toggle_bookmark("modul-2"));
+        assert!(
+            s.import_progress_json(r#"{"xp":25,"solved_flags":[],"solved_quizzes":["q16-1"]}"#)
+                .is_ok()
+        );
     }
 }

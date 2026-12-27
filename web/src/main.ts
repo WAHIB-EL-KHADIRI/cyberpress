@@ -1,29 +1,44 @@
 import "./styles.css";
 import { CustomLabBuilder } from "./custom-lab-builder";
+import {
+  computeStreakDays,
+  renderDashboardView,
+  toLocalIsoDate,
+  type DashboardUiState
+} from "./dashboard-view";
 import { Hardware3DLab } from "./hardware3d-view";
-import { getRankTitle, renderSkillTreeModal } from "./skill-tree";
+import { renderLearnRoomPane, type LearnRoomState } from "./learn-room";
+import { renderProfileView } from "./profile-view";
+import { sfx } from "./sfx";
+import { getRankTitle } from "./skill-tree";
 import { LabTerminal } from "./terminal";
 import { TopologyVisualizer } from "./topology-canvas";
-import type { LearningModule, UiStateSnapshot } from "./types";
+import type { GlossaryEntry, UiStateSnapshot } from "./types";
 import { LabBridge } from "./wasm-bridge";
 
 const STORAGE_PROGRESS = "siberpress_progress_v1";
 const STORAGE_MODULE = "siberpress_module_v1";
 const STORAGE_THEME = "siberpress_theme_v1";
 
+type AppView = "dashboard" | "learn" | "lab3d" | "profile";
+
 interface AppRuntime {
   bridge: LabBridge;
   state: UiStateSnapshot;
+  activeView: AppView;
   activeModuleId: string;
-  activeTier: number;
   activeRightTab: "terminal" | "hardware" | "builder";
   activeMobilePane: "learn" | "lab";
-  hintLevelByModule: Record<string, number>;
-  quizFeedback: Record<string, { ok: boolean; text: string }>;
-  flagFeedback: { ok: boolean; text: string } | null;
+  splitPct: number;
+  labFullscreen: boolean;
+  lastCmd: string;
+  lastOut: string;
+  dashboardUi: DashboardUiState;
+  roomState: LearnRoomState;
   topology: TopologyVisualizer | null;
   terminal: LabTerminal | null;
-  hardwareLab: Hardware3DLab | null;
+  hardwareLabRoom: Hardware3DLab | null;
+  hardwareLabSolo: Hardware3DLab | null;
   customBuilder: CustomLabBuilder | null;
 }
 
@@ -33,15 +48,13 @@ async function bootstrap(): Promise<void> {
 
   root.innerHTML = `
     <div class="boot-screen">
-      <div class="wordmark">Siber<em>Press</em></div>
-      <p class="boot-sub">Memuat mesin simulasi Rust &rarr; WebAssembly (21 Modul + Lab 3D Three.js)...</p>
+      <div class="wordmark">Siber<em>Press</em> <span class="ver-pill">v2.0</span></div>
+      <p class="boot-sub">Memuat otak Rust &rarr; WebAssembly, Dashboard 21 Modul &amp; Lab 3D Cold Boot...</p>
     </div>
   `;
 
   try {
     const bridge = await LabBridge.create();
-
-    // Auto-restore saved progress from localStorage
     const savedProgress = safeStorageGet(STORAGE_PROGRESS);
     if (savedProgress) {
       bridge.importProgress(savedProgress);
@@ -62,20 +75,36 @@ async function bootstrap(): Promise<void> {
     const rt: AppRuntime = {
       bridge,
       state,
+      activeView: "dashboard",
       activeModuleId: initialMod.id,
-      activeTier: initialMod.tier_num,
       activeRightTab: "terminal",
       activeMobilePane: "learn",
-      hintLevelByModule: {},
-      quizFeedback: {},
-      flagFeedback: null,
+      splitPct: 46,
+      labFullscreen: false,
+      lastCmd: "",
+      lastOut: "",
+      dashboardUi: {
+        mode: "winding",
+        search: "",
+        tierFilter: 0,
+        statusFilter: "all"
+      },
+      roomState: {
+        openTask: 1,
+        mentorOpen: false,
+        mentorReply: null,
+        hintLevelByModule: {},
+        quizFeedback: {},
+        flagFeedback: null
+      },
       topology: null,
       terminal: null,
-      hardwareLab: null,
+      hardwareLabRoom: null,
+      hardwareLabSolo: null,
       customBuilder: null
     };
 
-    mountLayout(root, rt);
+    mountApp(root, rt);
   } catch (err) {
     root.innerHTML = `
       <div class="boot-screen">
@@ -86,67 +115,89 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-function mountLayout(root: HTMLElement, rt: AppRuntime): void {
+function mountApp(root: HTMLElement, rt: AppRuntime): void {
   const isDark = document.documentElement.classList.contains("theme-dark");
+
   root.innerHTML = `
     <header class="masthead">
       <div class="masthead-left">
-        <a class="wordmark" href="#top" id="brand-home">Siber<em>Press</em></a>
-        <span class="masthead-tag">V1.0 · 21 MODUL · RUST WASM · 0 LIMIT</span>
+        <a class="wordmark" href="#dashboard" id="brand-home">Siber<em>Press</em></a>
+        <nav class="top-nav" aria-label="Navigasi Utama">
+          <button type="button" class="nav-link active" data-nav="dashboard">Dashboard</button>
+          <button type="button" class="nav-link" data-nav="learn">Ruang Belajar</button>
+          <button type="button" class="nav-link" data-nav="lab3d">Lab 3D Cold Boot</button>
+          <button type="button" class="nav-link" data-nav="profile">Profil &amp; Sertifikat</button>
+        </nav>
       </div>
       <div class="masthead-right">
-        <button type="button" class="btn-outline accent-cobalt" id="btn-skill-tree">PETA 21 MODUL</button>
-        <div class="xp-badge" id="xp-badge">0 XP · 0 FLAG</div>
-        <button type="button" class="btn-outline" id="btn-export">EKSPOR JSON</button>
-        <button type="button" class="btn-outline" id="btn-import">IMPOR JSON</button>
+        <span class="streak-pill" id="streak-pill" title="Streak belajar harian">🔥 0 Hari</span>
+        <div class="xp-badge" id="xp-badge">0 XP · 0/26 FLAG</div>
+        <button type="button" class="btn-outline" id="btn-export">EKSPOR</button>
+        <button type="button" class="btn-outline" id="btn-import">IMPOR</button>
         <input type="file" id="file-import" accept=".json" hidden />
-        <button type="button" class="btn-outline" id="btn-theme">${isDark ? "PAPER MODE" : "DARK MODE"}</button>
+        <button type="button" class="btn-outline" id="btn-theme">${isDark ? "PAPER" : "DARK"}</button>
         <button type="button" class="btn-outline danger" id="btn-reset">RESET LAB</button>
       </div>
     </header>
 
-    <div class="mobile-switcher">
-      <button type="button" class="mob-tab active" data-mob="learn">Materi &amp; Kuis</button>
-      <button type="button" class="mob-tab" data-mob="lab">Lab Terminal &amp; 3D</button>
-    </div>
+    <section class="page-view" id="view-dashboard"></section>
 
-    <main class="split-view" data-mobile-pane="learn">
-      <section class="pane-learn" id="pane-learn"></section>
+    <section class="page-view hidden" id="view-learn-wrap">
+      <div class="mobile-switcher">
+        <button type="button" class="mob-tab active" data-mob="learn">Materi &amp; Task</button>
+        <button type="button" class="mob-tab" data-mob="lab">Terminal &amp; Lab</button>
+      </div>
 
-      <section class="pane-lab" id="pane-lab">
-        <div class="lab-topbar">
-          <div class="lab-tabs">
-            <button type="button" class="lab-tab active" data-rtab="terminal">TOPOLOGI 2D + TERMINAL</button>
-            <button type="button" class="lab-tab" data-rtab="hardware">LAB 3D (THREE.JS)</button>
-            <button type="button" class="lab-tab" data-rtab="builder">CUSTOM LAB BUILDER</button>
-          </div>
-          <div class="packet-legend">
-            <span><i class="dot green"></i> LOLOS</span>
-            <span><i class="dot red"></i> BLOKIR</span>
-            <span><i class="dot yellow"></i> IDS</span>
-          </div>
-        </div>
+      <main class="split-view" id="split-view" data-mobile-pane="learn">
+        <section class="pane-learn" id="pane-learn"></section>
 
-        <div class="lab-view-terminal" id="view-terminal">
-          <div class="topology-wrap">
-            <div id="topology-canvas"></div>
-            <div class="packet-log" id="packet-log">
-              <div class="packet-log-empty">Menunggu paket... klik chip eksperimen di kiri atau ketik <code>scan 10.10.2.50</code>.</div>
+        <div class="split-resizer" id="split-resizer" title="Geser kiri/kanan untuk ubah lebar panel"></div>
+
+        <section class="pane-lab" id="pane-lab">
+          <div class="lab-topbar">
+            <div class="lab-tabs">
+              <button type="button" class="lab-tab active" data-rtab="terminal">TOPOLOGI 2D + TERMINAL</button>
+              <button type="button" class="lab-tab" data-rtab="hardware">LAB 3D COLD BOOT</button>
+              <button type="button" class="lab-tab" data-rtab="builder">CUSTOM BUILDER</button>
+            </div>
+            <div class="lab-topbar-right">
+              <div class="packet-legend">
+                <span><i class="dot green"></i> LOLOS</span>
+                <span><i class="dot red"></i> BLOKIR</span>
+                <span><i class="dot yellow"></i> IDS</span>
+              </div>
+              <button type="button" class="btn-mini" id="btn-lab-full" title="Perbesar panel lab">⛶</button>
             </div>
           </div>
-          <div class="terminal-shell-wrap" id="terminal-host"></div>
-        </div>
 
-        <div class="lab-view-hardware hidden" id="view-hardware"></div>
-        <div class="lab-view-builder hidden" id="view-builder"></div>
-      </section>
-    </main>
+          <div class="lab-view-terminal" id="view-terminal">
+            <div class="topology-wrap">
+              <div id="topology-canvas"></div>
+              <div class="packet-log" id="packet-log">
+                <div class="packet-log-empty">Menunggu paket... klik chip eksperimen di Task 2 atau ketik <code>scan 10.10.2.50</code>.</div>
+              </div>
+            </div>
+            <div class="terminal-shell-wrap" id="terminal-host"></div>
+          </div>
+
+          <div class="lab-view-hardware hidden" id="view-hardware-room"></div>
+          <div class="lab-view-builder hidden" id="view-builder"></div>
+        </section>
+      </main>
+    </section>
+
+    <section class="page-view hidden" id="view-lab3d-solo"></section>
+    <section class="page-view hidden" id="view-profile"></section>
+
+    <div class="glossary-popover hidden" id="glossary-popover" role="dialog" aria-label="Glosarium"></div>
   `;
 
+  // Initialize persistent interactive widgets once
   const topoEl = root.querySelector("#topology-canvas") as HTMLElement;
   const logEl = root.querySelector("#packet-log") as HTMLElement;
   const termEl = root.querySelector("#terminal-host") as HTMLElement;
-  const hwEl = root.querySelector("#view-hardware") as HTMLElement;
+  const hwRoomEl = root.querySelector("#view-hardware-room") as HTMLElement;
+  const hwSoloEl = root.querySelector("#view-lab3d-solo") as HTMLElement;
   const builderEl = root.querySelector("#view-builder") as HTMLElement;
 
   rt.topology = new TopologyVisualizer(topoEl, logEl);
@@ -154,33 +205,57 @@ function mountLayout(root: HTMLElement, rt: AppRuntime): void {
 
   rt.terminal = new LabTerminal(termEl, rt.bridge.autocompleteCommands(), (line) => {
     const out = rt.bridge.execCommand(line);
+    rt.lastCmd = line;
+    rt.lastOut = out.stdout;
+    rt.bridge.recordActivity(toLocalIsoDate());
     rt.state = rt.bridge.getState();
     rt.topology?.update(rt.state.network);
     if (out.packets.length > 0) {
       rt.topology?.animatePackets(out.packets);
     }
     if (out.flag_unlocked) {
-      rt.flagFeedback = { ok: true, text: `Flag diterima via terminal! +${out.xp_gained} XP` };
+      sfx.playSnap();
+      rt.roomState.flagFeedback = { ok: true, text: `Flag diterima via terminal! +${out.xp_gained} XP` };
+      saveProgress(rt);
+    } else {
       saveProgress(rt);
     }
-    updateHeaderStats(rt);
-    renderLearnPane(rt);
+    if (rt.roomState.mentorOpen) {
+      rt.roomState.mentorReply = rt.bridge.getMentorAdvice(rt.activeModuleId, rt.lastCmd, rt.lastOut);
+    }
+    refreshActiveViews(root, rt);
     return out;
   });
 
-  rt.hardwareLab = new Hardware3DLab(hwEl, (scId, slotId, partId) => {
+  const handleInstall = (scId: string, slotId: string, partId: string) => {
     const res = rt.bridge.installHardwarePart(scId, slotId, partId);
+    rt.bridge.recordActivity(toLocalIsoDate());
+    rt.state = rt.bridge.getState();
+    saveProgress(rt);
+    rt.hardwareLabRoom?.update(rt.state.hardware_scenarios);
+    rt.hardwareLabSolo?.update(rt.state.hardware_scenarios);
+    updateHeaderStats(rt);
+    return res;
+  };
+
+  const handlePowerOn = (scId: string) => {
+    const res = rt.bridge.powerOnHardware(scId);
+    rt.bridge.recordActivity(toLocalIsoDate());
     rt.state = rt.bridge.getState();
     if (res.unlocked_flag) {
-      rt.flagFeedback = { ok: true, text: `Lab 3D Selesai! ${res.unlocked_flag} otomatis tercatat!` };
-      saveProgress(rt);
+      rt.roomState.flagFeedback = { ok: true, text: `Cold Boot Selesai! ${res.unlocked_flag} otomatis tercatat!` };
     }
-    rt.hardwareLab?.update(rt.state.hardware_scenarios);
-    updateHeaderStats(rt);
-    renderLearnPane(rt);
+    saveProgress(rt);
+    rt.hardwareLabRoom?.update(rt.state.hardware_scenarios);
+    rt.hardwareLabSolo?.update(rt.state.hardware_scenarios);
+    refreshActiveViews(root, rt);
     return res;
-  });
-  rt.hardwareLab.update(rt.state.hardware_scenarios);
+  };
+
+  rt.hardwareLabRoom = new Hardware3DLab(hwRoomEl, handleInstall, handlePowerOn);
+  rt.hardwareLabSolo = new Hardware3DLab(hwSoloEl, handleInstall, handlePowerOn);
+  rt.hardwareLabRoom.update(rt.state.hardware_scenarios);
+  rt.hardwareLabSolo.update(rt.state.hardware_scenarios);
 
   rt.customBuilder = new CustomLabBuilder(
     builderEl,
@@ -201,29 +276,36 @@ function mountLayout(root: HTMLElement, rt: AppRuntime): void {
     }
   );
 
-  // Header actions
+  // Draggable vertical split-screen divider
+  initDraggableSplit(root, rt);
+
+  // Top navigation
   root.querySelector("#brand-home")?.addEventListener("click", (ev) => {
     ev.preventDefault();
-    openSkillTree(rt);
+    switchAppView(root, rt, "dashboard");
   });
 
-  root.querySelector("#btn-skill-tree")?.addEventListener("click", () => {
-    openSkillTree(rt);
+  root.querySelectorAll<HTMLButtonElement>("[data-nav]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = (btn.dataset.nav as AppView) ?? "dashboard";
+      switchAppView(root, rt, target);
+    });
   });
 
   root.querySelector("#btn-theme")?.addEventListener("click", (ev) => {
     const dark = document.documentElement.classList.toggle("theme-dark");
     safeStorageSet(STORAGE_THEME, dark ? "dark" : "paper");
-    (ev.currentTarget as HTMLButtonElement).textContent = dark ? "PAPER MODE" : "DARK MODE";
+    (ev.currentTarget as HTMLButtonElement).textContent = dark ? "PAPER" : "DARK";
   });
 
   root.querySelector("#btn-reset")?.addEventListener("click", () => {
     rt.bridge.resetLab();
     rt.state = rt.bridge.getState();
     rt.topology?.update(rt.state.network);
-    rt.hardwareLab?.update(rt.state.hardware_scenarios);
-    logEl.innerHTML = `<div class="packet-log-empty">Lab di-reset bersih! XP &amp; Flag kamu tetap tersimpan aman.</div>`;
-    renderLearnPane(rt);
+    rt.hardwareLabRoom?.update(rt.state.hardware_scenarios);
+    rt.hardwareLabSolo?.update(rt.state.hardware_scenarios);
+    logEl.innerHTML = `<div class="packet-log-empty">Lab di-reset bersih! XP, Streak &amp; Flag kamu tetap tersimpan aman.</div>`;
+    refreshActiveViews(root, rt);
   });
 
   root.querySelector("#btn-export")?.addEventListener("click", () => {
@@ -238,23 +320,19 @@ function mountLayout(root: HTMLElement, rt: AppRuntime): void {
   });
 
   const fileInput = root.querySelector("#file-import") as HTMLInputElement;
-  root.querySelector("#btn-import")?.addEventListener("click", () => {
-    fileInput.click();
-  });
+  root.querySelector("#btn-import")?.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
     const text = await file.text();
     const fb = rt.bridge.importProgress(text);
     rt.state = rt.bridge.getState();
-    rt.flagFeedback = { ok: fb.ok, text: fb.message };
+    rt.roomState.flagFeedback = { ok: fb.ok, text: fb.message };
     if (fb.ok) saveProgress(rt);
-    updateHeaderStats(rt);
-    renderLearnPane(rt);
+    refreshActiveViews(root, rt);
     fileInput.value = "";
   });
 
-  // Right pane tabs
   root.querySelectorAll<HTMLButtonElement>(".lab-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = (btn.dataset.rtab as "terminal" | "hardware" | "builder") ?? "terminal";
@@ -262,7 +340,16 @@ function mountLayout(root: HTMLElement, rt: AppRuntime): void {
     });
   });
 
-  // Mobile switcher
+  root.querySelector("#btn-lab-full")?.addEventListener("click", () => {
+    rt.labFullscreen = !rt.labFullscreen;
+    const sv = root.querySelector("#split-view") as HTMLElement;
+    sv.classList.toggle("lab-fullscreen", rt.labFullscreen);
+    window.setTimeout(() => {
+      rt.terminal?.fit();
+      rt.hardwareLabRoom?.resize();
+    }, 40);
+  });
+
   root.querySelectorAll<HTMLButtonElement>(".mob-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       const pane = (btn.dataset.mob as "learn" | "lab") ?? "learn";
@@ -270,8 +357,69 @@ function mountLayout(root: HTMLElement, rt: AppRuntime): void {
     });
   });
 
-  updateHeaderStats(rt);
-  renderLearnPane(rt);
+  // Dismiss inline glossary popover on outside click
+  document.addEventListener("click", (ev) => {
+    const pop = document.getElementById("glossary-popover");
+    if (!pop || pop.classList.contains("hidden")) return;
+    if (!pop.contains(ev.target as Node)) {
+      pop.classList.add("hidden");
+    }
+  });
+
+  switchAppView(root, rt, "dashboard");
+}
+
+function initDraggableSplit(root: HTMLElement, rt: AppRuntime): void {
+  const split = root.querySelector("#split-view") as HTMLElement;
+  const resizer = root.querySelector("#split-resizer") as HTMLElement;
+  let dragging = false;
+
+  resizer.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    dragging = true;
+    resizer.classList.add("active");
+  });
+
+  window.addEventListener("pointermove", (ev) => {
+    if (!dragging || window.innerWidth <= 1024) return;
+    const rect = split.getBoundingClientRect();
+    const pct = Math.max(30, Math.min(68, ((ev.clientX - rect.left) / rect.width) * 100));
+    rt.splitPct = pct;
+    split.style.gridTemplateColumns = `${pct}% 6px ${100 - pct}%`;
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (!dragging) return;
+    dragging = false;
+    resizer.classList.remove("active");
+    rt.terminal?.fit();
+    rt.hardwareLabRoom?.resize();
+  });
+}
+
+function switchAppView(root: HTMLElement, rt: AppRuntime, view: AppView): void {
+  rt.activeView = view;
+  root.querySelectorAll<HTMLButtonElement>("[data-nav]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.nav === view);
+  });
+
+  root.querySelector("#view-dashboard")?.classList.toggle("hidden", view !== "dashboard");
+  root.querySelector("#view-learn-wrap")?.classList.toggle("hidden", view !== "learn");
+  root.querySelector("#view-lab3d-solo")?.classList.toggle("hidden", view !== "lab3d");
+  root.querySelector("#view-profile")?.classList.toggle("hidden", view !== "profile");
+
+  document.getElementById("glossary-popover")?.classList.add("hidden");
+
+  refreshActiveViews(root, rt);
+
+  if (view === "learn") {
+    window.setTimeout(() => {
+      rt.terminal?.fit();
+      rt.hardwareLabRoom?.resize();
+    }, 40);
+  } else if (view === "lab3d") {
+    window.setTimeout(() => rt.hardwareLabSolo?.resize(), 40);
+  }
 }
 
 function switchRightTab(
@@ -284,12 +432,12 @@ function switchRightTab(
     b.classList.toggle("active", b.dataset.rtab === tab);
   });
   root.querySelector("#view-terminal")?.classList.toggle("hidden", tab !== "terminal");
-  root.querySelector("#view-hardware")?.classList.toggle("hidden", tab !== "hardware");
+  root.querySelector("#view-hardware-room")?.classList.toggle("hidden", tab !== "hardware");
   root.querySelector("#view-builder")?.classList.toggle("hidden", tab !== "builder");
   if (tab === "terminal") {
     window.setTimeout(() => rt.terminal?.fit(), 30);
   } else if (tab === "hardware") {
-    window.setTimeout(() => rt.hardwareLab?.resize(), 40);
+    window.setTimeout(() => rt.hardwareLabRoom?.resize(), 40);
   }
 }
 
@@ -298,328 +446,194 @@ function switchMobilePane(root: HTMLElement, rt: AppRuntime, pane: "learn" | "la
   root.querySelectorAll<HTMLButtonElement>(".mob-tab").forEach((b) => {
     b.classList.toggle("active", b.dataset.mob === pane);
   });
-  root.querySelector(".split-view")?.setAttribute("data-mobile-pane", pane);
+  root.querySelector("#split-view")?.setAttribute("data-mobile-pane", pane);
   if (pane === "lab") {
     window.setTimeout(() => {
       rt.terminal?.fit();
-      rt.hardwareLab?.resize();
-    }, 50);
+      rt.hardwareLabRoom?.resize();
+    }, 40);
   }
 }
 
-function openSkillTree(rt: AppRuntime): void {
-  const existing = document.querySelector(".st-overlay");
-  if (existing) existing.remove();
-  const modal = renderSkillTreeModal(
-    rt.state.modules,
-    rt.state.progress,
-    rt.activeModuleId,
-    (modId) => selectModule(rt, modId),
-    () => modal.remove()
-  );
-  document.body.appendChild(modal);
-}
-
-function selectModule(rt: AppRuntime, moduleId: string): void {
+function openModuleInRoom(root: HTMLElement, rt: AppRuntime, moduleId: string): void {
   const mod = rt.state.modules.find((m) => m.id === moduleId);
   if (!mod) return;
   rt.activeModuleId = mod.id;
-  rt.activeTier = mod.tier_num;
-  rt.flagFeedback = null;
+  rt.roomState.openTask = 1;
+  rt.roomState.flagFeedback = null;
   safeStorageSet(STORAGE_MODULE, mod.id);
-  renderLearnPane(rt);
+  switchAppView(root, rt, "learn");
+  if (mod.number === 11) {
+    switchRightTab(root, rt, "hardware");
+  } else if (mod.number === 19) {
+    switchRightTab(root, rt, "builder");
+  } else {
+    switchRightTab(root, rt, "terminal");
+  }
   const learnEl = document.getElementById("pane-learn");
   if (learnEl) learnEl.scrollTop = 0;
+}
 
-  // Helpful automatic tab hint for Modul 11 (3D) & Modul 19 (Builder)
-  const root = document.getElementById("app");
-  if (root) {
-    if (mod.number === 11 && rt.activeRightTab !== "hardware") {
-      switchRightTab(root, rt, "hardware");
-    } else if (mod.number === 19 && rt.activeRightTab !== "builder") {
-      switchRightTab(root, rt, "builder");
-    }
+function refreshActiveViews(root: HTMLElement, rt: AppRuntime): void {
+  updateHeaderStats(rt);
+
+  if (rt.activeView === "dashboard") {
+    const dashEl = root.querySelector("#view-dashboard") as HTMLElement;
+    renderDashboardView(
+      dashEl,
+      rt.state,
+      rt.activeModuleId,
+      rt.dashboardUi,
+      {
+        onOpenModule: (id) => openModuleInRoom(root, rt, id),
+        onOpenLab3D: (scId) => {
+          switchAppView(root, rt, "lab3d");
+          if (scId) rt.hardwareLabSolo?.setActiveScenario(scId);
+        },
+        onOpenProfile: () => switchAppView(root, rt, "profile"),
+        onToggleBookmark: (id) => {
+          rt.bridge.toggleBookmark(id);
+          rt.state = rt.bridge.getState();
+          saveProgress(rt);
+          refreshActiveViews(root, rt);
+        }
+      },
+      () => refreshActiveViews(root, rt)
+    );
+  } else if (rt.activeView === "learn") {
+    const learnEl = root.querySelector("#pane-learn") as HTMLElement;
+    renderLearnRoomPane(learnEl, rt.state, rt.activeModuleId, rt.roomState, {
+      onBackToDashboard: () => switchAppView(root, rt, "dashboard"),
+      onSelectModule: (id) => openModuleInRoom(root, rt, id),
+      onToggleBookmark: (id) => {
+        rt.bridge.toggleBookmark(id);
+        rt.state = rt.bridge.getState();
+        saveProgress(rt);
+        refreshActiveViews(root, rt);
+      },
+      onMarkTask1Done: (id) => {
+        sfx.playClick();
+        rt.bridge.markTaskComplete(`${id}:t1`, toLocalIsoDate());
+        rt.state = rt.bridge.getState();
+        saveProgress(rt);
+        refreshActiveViews(root, rt);
+      },
+      onRunExperiment: (id, cmd) => {
+        rt.bridge.markTaskComplete(`${id}:t2`, toLocalIsoDate());
+        rt.state = rt.bridge.getState();
+        saveProgress(rt);
+        switchRightTab(root, rt, "terminal");
+        if (window.innerWidth <= 1024) switchMobilePane(root, rt, "lab");
+        rt.terminal?.runProgrammatic(cmd);
+      },
+      onAnswerQuiz: (qid, oidx) => {
+        const fb = rt.bridge.answerQuiz(qid, oidx);
+        rt.bridge.recordActivity(toLocalIsoDate());
+        rt.state = rt.bridge.getState();
+        rt.roomState.quizFeedback[qid] = {
+          ok: fb.ok,
+          text: fb.xp_gained > 0 ? `${fb.message} (+${fb.xp_gained} XP)` : fb.message
+        };
+        if (fb.ok) {
+          sfx.playSnap();
+          saveProgress(rt);
+        } else {
+          sfx.playError();
+        }
+        refreshActiveViews(root, rt);
+      },
+      onSubmitFlag: (flag) => {
+        const fb = rt.bridge.submitFlag(flag);
+        rt.bridge.recordActivity(toLocalIsoDate());
+        rt.state = rt.bridge.getState();
+        rt.roomState.flagFeedback = { ok: fb.ok, text: fb.message };
+        if (fb.ok) {
+          sfx.playPowerBoot();
+          saveProgress(rt);
+        } else {
+          sfx.playError();
+        }
+        refreshActiveViews(root, rt);
+      },
+      onAskMentor: (id) => {
+        sfx.playClick();
+        rt.roomState.mentorReply = rt.bridge.getMentorAdvice(id, rt.lastCmd, rt.lastOut);
+        refreshActiveViews(root, rt);
+      },
+      onOpenLab3D: (scId) => {
+        switchRightTab(root, rt, "hardware");
+        if (scId) rt.hardwareLabRoom?.setActiveScenario(scId);
+      },
+      onOpenBuilder: () => switchRightTab(root, rt, "builder"),
+      onOpenGlossaryTerm: (entry, anchor) => showGlossaryPopover(entry, anchor),
+      onUiRefresh: () => refreshActiveViews(root, rt)
+    });
+  } else if (rt.activeView === "profile") {
+    const profEl = root.querySelector("#view-profile") as HTMLElement;
+    renderProfileView(profEl, rt.state, {
+      onRename: (name) => {
+        rt.bridge.setLearnerName(name);
+        rt.state = rt.bridge.getState();
+        saveProgress(rt);
+        refreshActiveViews(root, rt);
+      },
+      onResetAllProgress: () => {
+        rt.bridge.resetProgressAll();
+        rt.bridge.resetLab();
+        rt.state = rt.bridge.getState();
+        saveProgress(rt);
+        rt.hardwareLabRoom?.update(rt.state.hardware_scenarios);
+        rt.hardwareLabSolo?.update(rt.state.hardware_scenarios);
+        refreshActiveViews(root, rt);
+      },
+      onBackToDashboard: () => switchAppView(root, rt, "dashboard")
+    });
   }
+}
+
+function showGlossaryPopover(entry: GlossaryEntry, anchor: HTMLElement): void {
+  const pop = document.getElementById("glossary-popover");
+  if (!pop) return;
+  sfx.playClick();
+  pop.innerHTML = `
+    <div class="gp-head">
+      <span class="gp-tag">GLOSARIUM SIBERPRESS</span>
+      <button type="button" class="gp-close" id="gp-close">✕</button>
+    </div>
+    <h4>${escapeHtml(entry.title)}</h4>
+    <p>${escapeHtml(entry.summary)}</p>
+    <div class="gp-analogy"><strong>Analogi:</strong> ${escapeHtml(entry.analogy)}</div>
+  `;
+  pop.classList.remove("hidden");
+
+  const rect = anchor.getBoundingClientRect();
+  const top = Math.min(window.innerHeight - 220, rect.bottom + 8);
+  const left = Math.max(12, Math.min(window.innerWidth - 340, rect.left));
+  pop.style.top = `${Math.max(66, top)}px`;
+  pop.style.left = `${left}px`;
+
+  pop.querySelector("#gp-close")?.addEventListener("click", () => {
+    pop.classList.add("hidden");
+  });
 }
 
 function updateHeaderStats(rt: AppRuntime): void {
   const badge = document.getElementById("xp-badge");
-  if (!badge) return;
+  const streakEl = document.getElementById("streak-pill");
   const totalFlags = rt.state.modules.reduce((acc, m) => acc + m.flags.length, 0);
   const rank = getRankTitle(rt.state.progress.xp);
-  badge.textContent = `${rt.state.progress.xp} XP · ${rt.state.progress.solved_flags.length}/${totalFlags} FLAG`;
-  badge.title = `Peringkat: ${rank} (Auto-Save aktif)`;
+  if (badge) {
+    badge.textContent = `${rt.state.progress.xp} XP · ${rt.state.progress.solved_flags.length}/${totalFlags} FLAG`;
+    badge.title = `Peringkat: ${rank} (Auto-Save aktif)`;
+  }
+  if (streakEl) {
+    const streak = computeStreakDays(rt.state.progress.activity_dates);
+    streakEl.textContent = `🔥 ${streak} Hari`;
+  }
 }
 
 function saveProgress(rt: AppRuntime): void {
   safeStorageSet(STORAGE_PROGRESS, rt.bridge.exportProgress());
-}
-
-function renderLearnPane(rt: AppRuntime): void {
-  const pane = document.getElementById("pane-learn");
-  if (!pane) return;
-
-  const mod = rt.state.modules.find((m) => m.id === rt.activeModuleId) ?? rt.state.modules[0];
-  if (!mod) return;
-
-  const solvedFlags = new Set(rt.state.progress.solved_flags);
-  const solvedQuizzes = new Set(rt.state.progress.solved_quizzes);
-  const hintCount = rt.hintLevelByModule[mod.id] ?? 0;
-  const modIdx = rt.state.modules.findIndex((m) => m.id === mod.id);
-  const prevMod = modIdx > 0 ? rt.state.modules[modIdx - 1] : null;
-  const nextMod = modIdx < rt.state.modules.length - 1 ? rt.state.modules[modIdx + 1] : null;
-
-  const tierTabs = [1, 2, 3, 4, 5, 6]
-    .map((t) => {
-      const modsInTier = rt.state.modules.filter((m) => m.tier_num === t);
-      const doneInTier = modsInTier.filter((m) =>
-        m.flags.every((f) => solvedFlags.has(f.id))
-      ).length;
-      return `
-        <button type="button" class="tier-pill ${t === rt.activeTier ? "active" : ""}" data-tier="${t}">
-          T${t} <small>${doneInTier}/${modsInTier.length}</small>
-        </button>`;
-    })
-    .join("");
-
-  const tierModules = rt.state.modules.filter((m) => m.tier_num === rt.activeTier);
-  const modNavHtml = tierModules
-    .map((m) => {
-      const done = m.flags.every((f) => solvedFlags.has(f.id));
-      return `
-        <button
-          type="button"
-          class="mod-pill ${m.id === mod.id ? "active" : ""} ${done ? "done" : ""}"
-          data-mod="${m.id}"
-        >${done ? "✓ " : ""}M${m.number}: ${escapeHtml(m.title)}</button>`;
-    })
-    .join("");
-
-  const expChipsHtml = mod.experiments
-    .map(
-      (cmd) => `
-        <button type="button" class="exp-chip" data-run-cmd="${escapeAttr(cmd)}" title="Klik untuk langsung menjalankan di terminal">
-          <span class="exp-play">▶</span>
-          <code>${escapeHtml(cmd)}</code>
-        </button>`
-    )
-    .join("");
-
-  const hintsHtml = mod.hints
-    .slice(0, hintCount)
-    .map(
-      (h, idx) => `
-        <div class="hint-item">
-          <span class="hint-lvl">PETUNJUK #${idx + 1}</span>
-          <p>${formatInlineMarkdown(h)}</p>
-        </div>`
-    )
-    .join("");
-
-  const quizzesHtml = mod.quizzes
-    .map((q, qIdx) => {
-      const fb = rt.quizFeedback[q.id];
-      const alreadySolved = solvedQuizzes.has(q.id);
-      const opts = q.options
-        .map(
-          (opt, oIdx) => `
-            <button type="button" class="quiz-opt" data-qid="${q.id}" data-oidx="${oIdx}">
-              <span class="opt-letter">${String.fromCharCode(65 + oIdx)}</span>
-              <span>${formatInlineMarkdown(opt)}</span>
-            </button>`
-        )
-        .join("");
-
-      return `
-        <div class="quiz-card ${alreadySolved ? "solved" : ""}">
-          <div class="quiz-q">
-            <span class="quiz-num">SOAL ${qIdx + 1} ${alreadySolved ? "· ✓ BENAR" : ""}</span>
-            <p>${formatInlineMarkdown(q.prompt)}</p>
-          </div>
-          <div class="quiz-opts">${opts}</div>
-          ${fb ? `<div class="quiz-fb ${fb.ok ? "ok" : "err"}">${formatInlineMarkdown(fb.text)}</div>` : ""}
-        </div>`;
-    })
-    .join("");
-
-  const missionsHtml = mod.flags
-    .map((f) => {
-      const done = solvedFlags.has(f.id);
-      return `
-        <div class="mission-card ${done ? "done" : ""}">
-          <div class="mission-top">
-            <span class="team-tag team-${f.team.toLowerCase().replace(/[^a-z0-9]/g, "")}">${escapeHtml(f.team)}</span>
-            <span class="mission-xp">${done ? "✓ SELESAI" : `+${f.xp} XP`}</span>
-          </div>
-          <h4>${escapeHtml(f.title)}</h4>
-          <p>${formatInlineMarkdown(f.description)}</p>
-        </div>`;
-    })
-    .join("");
-
-  pane.innerHTML = `
-    <div class="tier-nav-bar">
-      <div class="tier-pills">${tierTabs}</div>
-      <button type="button" class="btn-mini" id="inline-map-btn">SEMUA 21 MODUL</button>
-    </div>
-    <nav class="mod-nav">${modNavHtml}</nav>
-
-    <article class="editorial-article">
-      <div class="article-kicker">${escapeHtml(mod.tier)}</div>
-      <h1 class="article-title">Modul ${mod.number}: <em>${escapeHtml(mod.title)}</em></h1>
-      <p class="article-subtitle">${escapeHtml(mod.subtitle)}</p>
-
-      <div class="tag-row">
-        ${mod.mode_tags.map((t) => `<span class="meta-tag">${escapeHtml(t)}</span>`).join("")}
-      </div>
-
-      <section class="ed-section">
-        <h2>1. Penjelasan &amp; <em>Analogi Nyata</em></h2>
-        <div class="analogy-box">${renderParagraphs(mod.analogy_md)}</div>
-      </section>
-
-      <section class="ed-section">
-        <h2>2. Eksperimen <em>Langsung</em> <small class="exp-tip">(Klik untuk jalankan di terminal)</small></h2>
-        <div class="exp-list">${expChipsHtml}</div>
-      </section>
-
-      <section class="ed-section">
-        <h2>3. Kuis <em>Cek Paham</em></h2>
-        <div class="quiz-stack">${quizzesHtml}</div>
-      </section>
-
-      <section class="ed-section">
-        <h2>4. Misi Praktik &amp; <em>Verifikasi Flag</em></h2>
-        <div class="mission-stack">${missionsHtml}</div>
-
-        <form class="flag-form" id="flag-form">
-          <input type="text" id="flag-input" placeholder="Masukkan FLAG{...} hasil praktikmu di sini" autocomplete="off" />
-          <button type="submit" class="btn-primary">KIRIM FLAG</button>
-        </form>
-        ${
-          rt.flagFeedback
-            ? `<div class="flag-fb ${rt.flagFeedback.ok ? "ok" : "err"}">${escapeHtml(rt.flagFeedback.text)}</div>`
-            : ""
-        }
-
-        <div class="hints-box">
-          <div class="hints-head">
-            <span>PROGRESSIVE HINTS (${hintCount}/${mod.hints.length})</span>
-            ${
-              hintCount < mod.hints.length
-                ? `<button type="button" class="btn-hint" id="btn-next-hint">BUKA PETUNJUK #${hintCount + 1}</button>`
-                : `<span class="hints-done">Semua petunjuk terbuka</span>`
-            }
-          </div>
-          ${hintsHtml}
-        </div>
-      </section>
-
-      <div class="mod-pager">
-        ${
-          prevMod
-            ? `<button type="button" class="btn-outline" data-pager="${prevMod.id}">&larr; Modul ${prevMod.number}</button>`
-            : `<span></span>`
-        }
-        ${
-          nextMod
-            ? `<button type="button" class="btn-primary" data-pager="${nextMod.id}">Lanjut Modul ${nextMod.number} &rarr;</button>`
-            : `<button type="button" class="btn-primary" id="btn-pager-map">Lihat Peta Kelulusan &rarr;</button>`
-        }
-      </div>
-
-      <footer class="legal-footer">
-        <strong>Legal &amp; Privasi:</strong> Seluruh praktik di SiberPress v1.0 berjalan 100% lokal di browser via Rust WebAssembly (0 paket dikirim ke jaringan luar, 0 biaya server, 0 limit jam). Progres tersimpan otomatis di browser (Auto-Save). Gunakan ilmu cybersecurity hanya di lab legal &amp; untuk pertahanan.
-      </footer>
-    </article>
-  `;
-
-  pane.querySelectorAll<HTMLButtonElement>(".tier-pill").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const t = Number(btn.dataset.tier);
-      if (t >= 1 && t <= 6) {
-        rt.activeTier = t;
-        const firstInTier = rt.state.modules.find((m) => m.tier_num === t);
-        if (firstInTier) {
-          selectModule(rt, firstInTier.id);
-        } else {
-          renderLearnPane(rt);
-        }
-      }
-    });
-  });
-
-  pane.querySelector("#inline-map-btn")?.addEventListener("click", () => openSkillTree(rt));
-  pane.querySelector("#btn-pager-map")?.addEventListener("click", () => openSkillTree(rt));
-
-  pane.querySelectorAll<HTMLButtonElement>(".mod-pill, [data-pager]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.mod ?? btn.dataset.pager;
-      if (id) selectModule(rt, id);
-    });
-  });
-
-  pane.querySelectorAll<HTMLButtonElement>("[data-run-cmd]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const cmd = btn.dataset.runCmd;
-      const appRoot = document.getElementById("app");
-      if (!cmd || !appRoot) return;
-      switchRightTab(appRoot, rt, "terminal");
-      if (window.innerWidth <= 1024) {
-        switchMobilePane(appRoot, rt, "lab");
-      }
-      rt.terminal?.runProgrammatic(cmd);
-    });
-  });
-
-  pane.querySelectorAll<HTMLButtonElement>(".quiz-opt").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const qid = btn.dataset.qid ?? "";
-      const oidx = Number(btn.dataset.oidx ?? "0");
-      const fb = rt.bridge.answerQuiz(qid, oidx);
-      rt.state = rt.bridge.getState();
-      rt.quizFeedback[qid] = {
-        ok: fb.ok,
-        text: fb.xp_gained > 0 ? `${fb.message} (+${fb.xp_gained} XP)` : fb.message
-      };
-      if (fb.ok) saveProgress(rt);
-      updateHeaderStats(rt);
-      renderLearnPane(rt);
-    });
-  });
-
-  pane.querySelector("#flag-form")?.addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const input = pane.querySelector("#flag-input") as HTMLInputElement;
-    const val = input.value.trim();
-    if (!val) return;
-    const fb = rt.bridge.submitFlag(val);
-    rt.state = rt.bridge.getState();
-    rt.flagFeedback = { ok: fb.ok, text: fb.message };
-    if (fb.ok) saveProgress(rt);
-    updateHeaderStats(rt);
-    renderLearnPane(rt);
-  });
-
-  pane.querySelector("#btn-next-hint")?.addEventListener("click", () => {
-    rt.hintLevelByModule[mod.id] = Math.min(mod.hints.length, hintCount + 1);
-    renderLearnPane(rt);
-  });
-}
-
-function renderParagraphs(md: string): string {
-  return md
-    .split("\n")
-    .filter((line) => line.trim().length > 0)
-    .map((line) => `<p>${formatInlineMarkdown(line)}</p>`)
-    .join("");
-}
-
-function formatInlineMarkdown(raw: string): string {
-  return escapeHtml(raw)
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-    .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
 function escapeHtml(raw: string): string {
@@ -627,10 +641,6 @@ function escapeHtml(raw: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
-}
-
-function escapeAttr(raw: string): string {
-  return escapeHtml(raw).replace(/"/g, "&quot;");
 }
 
 function safeStorageGet(key: string): string | null {
@@ -645,7 +655,7 @@ function safeStorageSet(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    // Ignore storage quota / private mode failures
+    // Ignore private mode / quota errors
   }
 }
 

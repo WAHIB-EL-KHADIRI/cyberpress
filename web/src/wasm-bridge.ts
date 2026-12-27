@@ -2,6 +2,7 @@ import initWasm, { WasmLabSession } from "./wasm-pkg/siberpress_wasm.js";
 import type {
   CommandOutput,
   CustomLabConfig,
+  MentorResponse,
   SimpleFeedback,
   SlotValidationResult,
   UiStateSnapshot
@@ -49,6 +50,32 @@ export class LabBridge {
     ) as SlotValidationResult;
   }
 
+  powerOnHardware(scenarioId: string): SlotValidationResult {
+    return JSON.parse(this.session.power_on_hardware_json(scenarioId)) as SlotValidationResult;
+  }
+
+  toggleBookmark(moduleId: string): boolean {
+    return this.session.toggle_bookmark(moduleId);
+  }
+
+  markTaskComplete(taskKey: string, dateStr: string): boolean {
+    return this.session.mark_task_complete(taskKey, dateStr);
+  }
+
+  recordActivity(dateStr: string): void {
+    this.session.record_activity(dateStr);
+  }
+
+  setLearnerName(name: string): void {
+    this.session.set_learner_name(name);
+  }
+
+  getMentorAdvice(moduleId: string, lastCmd: string, lastOut: string): MentorResponse {
+    return JSON.parse(
+      this.session.get_mentor_advice_json(moduleId, lastCmd, lastOut)
+    ) as MentorResponse;
+  }
+
   applyCustomLab(cfg: CustomLabConfig): SimpleFeedback {
     return JSON.parse(this.session.apply_custom_lab_json(JSON.stringify(cfg))) as SimpleFeedback;
   }
@@ -59,6 +86,10 @@ export class LabBridge {
 
   resetLab(): void {
     this.session.reset_lab();
+  }
+
+  resetProgressAll(): void {
+    this.session.reset_progress_all();
   }
 
   exportProgress(): string {

@@ -1,5 +1,4 @@
-//! WebAssembly (`wasm-bindgen`) entry point for **SiberPress v1.0**.
-//! Exposes a single JSON-bridged `WasmLabSession` to TypeScript, xterm.js, and Three.js.
+//! WebAssembly (`wasm-bindgen`) entry point for **SiberPress v2.0**.
 
 use serde::Serialize;
 use siberpress_sim::LabSession;
@@ -72,6 +71,37 @@ impl WasmLabSession {
         serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
     }
 
+    pub fn power_on_hardware_json(&mut self, scenario_id: &str) -> String {
+        let res = self.inner.power_on_hardware(scenario_id);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn toggle_bookmark(&mut self, module_id: &str) -> bool {
+        self.inner.toggle_bookmark(module_id)
+    }
+
+    pub fn mark_task_complete(&mut self, task_key: &str, date_str: &str) -> bool {
+        self.inner.mark_task_complete(task_key, date_str)
+    }
+
+    pub fn record_activity(&mut self, date_str: &str) {
+        self.inner.record_activity(date_str);
+    }
+
+    pub fn set_learner_name(&mut self, name: &str) {
+        self.inner.set_learner_name(name);
+    }
+
+    pub fn get_mentor_advice_json(
+        &self,
+        module_id: &str,
+        last_cmd: &str,
+        last_out: &str,
+    ) -> String {
+        let res = self.inner.get_mentor_advice(module_id, last_cmd, last_out);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
     pub fn apply_custom_lab_json(&mut self, config_json: &str) -> String {
         match serde_json::from_str::<CustomLabConfig>(config_json) {
             Ok(cfg) => match self.inner.apply_custom_lab(cfg) {
@@ -103,6 +133,10 @@ impl WasmLabSession {
 
     pub fn reset_lab(&mut self) {
         self.inner.reset_lab();
+    }
+
+    pub fn reset_progress_all(&mut self) {
+        self.inner.reset_progress_all();
     }
 
     pub fn export_progress_json(&self) -> String {

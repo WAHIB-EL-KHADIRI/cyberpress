@@ -75,6 +75,7 @@ export interface FlagMission {
   team: string;
   xp: number;
   description: string;
+  flag_pattern: string;
 }
 
 export interface LearningModule {
@@ -108,15 +109,27 @@ export interface HardwarePart {
   label: string;
   category: string;
   analogy: string;
+  function_desc: string;
+  position_desc: string;
   color_hex: string;
+  is_decoy: boolean;
+  decoy_reason: string | null;
+  desk_pos: [number, number, number];
+  desk_size: [number, number, number];
 }
 
 export interface HardwareScenario {
   id: string;
+  case_id: string;
   title: string;
   subtitle: string;
+  briefing: string;
+  intercom_start: string;
+  intercom_complete: string;
+  monitor_boot_lines: string[];
   theme: string;
   flag: string;
+  powered_on: boolean;
   slots: HardwareSlot[];
   parts: HardwarePart[];
 }
@@ -124,14 +137,41 @@ export interface HardwareScenario {
 export interface SlotValidationResult {
   ok: boolean;
   message: string;
-  scenario_completed: boolean;
+  intercom: string;
+  ready_for_power: boolean;
+  powered_on: boolean;
   unlocked_flag: string | null;
+}
+
+export interface GlossaryEntry {
+  term: string;
+  title: string;
+  summary: string;
+  analogy: string;
+}
+
+export interface BadgeInfo {
+  id: string;
+  title: string;
+  icon: string;
+  description: string;
+  unlocked: boolean;
+}
+
+export interface MentorResponse {
+  title: string;
+  advice: string;
+  suggested_command: string | null;
 }
 
 export interface ProgressSnapshot {
   xp: number;
   solved_flags: string[];
   solved_quizzes: string[];
+  completed_tasks: string[];
+  bookmarked_modules: string[];
+  activity_dates: Record<string, number>;
+  learner_name: string;
 }
 
 export interface UiStateSnapshot {
@@ -140,6 +180,8 @@ export interface UiStateSnapshot {
   network: NetworkSnapshot;
   modules: LearningModule[];
   hardware_scenarios: HardwareScenario[];
+  glossary: GlossaryEntry[];
+  badges: BadgeInfo[];
 }
 
 export interface SimpleFeedback {

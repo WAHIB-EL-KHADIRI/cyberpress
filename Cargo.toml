@@ -3,7 +3,7 @@ members = ["crates/siberpress-sim", "crates/siberpress-wasm"]
 resolver = "3"
 
 [workspace.package]
-version = "1.0.0"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.88"
 license = "LicenseRef-Private"
