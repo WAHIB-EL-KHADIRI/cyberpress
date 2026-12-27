@@ -1,4 +1,15 @@
 import initWasm, { WasmLabSession } from "./wasm-pkg/siberpress_wasm.js";
+import {
+  localizeAgentReply,
+  localizeCryptoResult,
+  localizeDnsResult,
+  localizeForensicsResult,
+  localizeHttpResult,
+  localizeLanResult,
+  localizeMiniCodeResult,
+  localizeState
+} from "./content-en";
+import { getLang, type Lang } from "./i18n";
 import type {
   AgentChatReply,
   CommandOutput,
@@ -25,11 +36,18 @@ export class LabBridge {
 
   static async create(): Promise<LabBridge> {
     await initWasm();
-    return new LabBridge(new WasmLabSession());
+    const session = new WasmLabSession();
+    session.set_language(getLang());
+    return new LabBridge(session);
+  }
+
+  setLanguage(lang: Lang): void {
+    this.session.set_language(lang);
   }
 
   getState(): UiStateSnapshot {
-    return JSON.parse(this.session.get_state_json()) as UiStateSnapshot;
+    const raw = JSON.parse(this.session.get_state_json()) as UiStateSnapshot;
+    return localizeState(raw, getLang());
   }
 
   execCommand(line: string): CommandOutput {
@@ -72,16 +90,22 @@ export class LabBridge {
     return JSON.parse(this.session.power_on_hardware_json(scenarioId)) as SlotValidationResult;
   }
 
+  resetHardwareScenario(scenarioId: string): void {
+    this.session.reset_hardware_scenario(scenarioId);
+  }
+
   launchNetworkLab(networkId: string): SimpleFeedback {
     return JSON.parse(this.session.launch_network_lab_json(networkId)) as SimpleFeedback;
   }
 
   runAgentChat(prompt: string): AgentChatReply {
-    return JSON.parse(this.session.run_agent_chat_json(prompt)) as AgentChatReply;
+    const raw = JSON.parse(this.session.run_agent_chat_json(prompt)) as AgentChatReply;
+    return localizeAgentReply(raw, getLang());
   }
 
   runDnsSite(rtype: string, sub: string, dom: string): DnsQueryResult {
-    return JSON.parse(this.session.run_dns_site_json(rtype, sub, dom)) as DnsQueryResult;
+    const raw = JSON.parse(this.session.run_dns_site_json(rtype, sub, dom)) as DnsQueryResult;
+    return localizeDnsResult(raw, getLang());
   }
 
   runHttpSite(
@@ -91,27 +115,32 @@ export class LabBridge {
     hv: string,
     cookie: string
   ): HttpSimResult {
-    return JSON.parse(
+    const raw = JSON.parse(
       this.session.run_http_site_json(method, path, hk, hv, cookie)
     ) as HttpSimResult;
+    return localizeHttpResult(raw, getLang());
   }
 
   runLanSite(mode: string, broken: boolean, target: string): LanSimResult {
-    return JSON.parse(this.session.run_lan_site_json(mode, broken, target)) as LanSimResult;
+    const raw = JSON.parse(this.session.run_lan_site_json(mode, broken, target)) as LanSimResult;
+    return localizeLanResult(raw, getLang());
   }
 
   runForensicsSite(filename: string): ForensicsInspectResult {
-    return JSON.parse(this.session.run_forensics_site_json(filename)) as ForensicsInspectResult;
+    const raw = JSON.parse(this.session.run_forensics_site_json(filename)) as ForensicsInspectResult;
+    return localizeForensicsResult(raw, getLang());
   }
 
   runCryptoSite(mode: string, text: string, shift: number): CryptoTransformResult {
-    return JSON.parse(
+    const raw = JSON.parse(
       this.session.run_crypto_site_json(mode, text, shift)
     ) as CryptoTransformResult;
+    return localizeCryptoResult(raw, getLang());
   }
 
   runMiniCodeSite(lang: string, code: string): MiniCodeResult {
-    return JSON.parse(this.session.run_mini_code_site_json(lang, code)) as MiniCodeResult;
+    const raw = JSON.parse(this.session.run_mini_code_site_json(lang, code)) as MiniCodeResult;
+    return localizeMiniCodeResult(raw, getLang());
   }
 
   runEchoTutor(

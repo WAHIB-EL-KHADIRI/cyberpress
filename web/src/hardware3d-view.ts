@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { getLang, t } from "./i18n";
 import { sfx } from "./sfx";
 import type { HardwarePart, HardwareScenario, HardwareSlot, SlotValidationResult } from "./types";
 
@@ -30,6 +31,8 @@ export class Hardware3DLab {
   private isFullscreen = false;
   private onInstall: (scenarioId: string, slotId: string, partId: string) => SlotValidationResult;
   private onPowerOn: (scenarioId: string) => SlotValidationResult;
+  private onResetScenario?: (scenarioId: string) => void;
+  private canvasAbort: AbortController | null = null;
 
   // Three.js runtime state
   private renderer: THREE.WebGLRenderer | null = null;
@@ -39,8 +42,8 @@ export class Hardware3DLab {
   private deskPartVisuals: DeskPartVisual[] = [];
   private powerButtonMesh: THREE.Mesh | null = null;
   private powerButtonMat: THREE.MeshStandardMaterial | null = null;
-  private caseFileMesh: THREE.Mesh | null = null;
-  private helpTabletMesh: THREE.Mesh | null = null;
+  private caseFileObj: THREE.Object3D | null = null;
+  private helpTabletObj: THREE.Object3D | null = null;
   private animatedFans: THREE.Object3D[] = [];
   private rackLeds: THREE.MeshStandardMaterial[] = [];
   private monitorTexture: THREE.CanvasTexture | null = null;
@@ -69,11 +72,20 @@ export class Hardware3DLab {
   constructor(
     container: HTMLElement,
     onInstall: (scenarioId: string, slotId: string, partId: string) => SlotValidationResult,
-    onPowerOn: (scenarioId: string) => SlotValidationResult
+    onPowerOn: (scenarioId: string) => SlotValidationResult,
+    onResetScenario?: (scenarioId: string) => void
   ) {
     this.container = container;
     this.onInstall = onInstall;
     this.onPowerOn = onPowerOn;
+    this.onResetScenario = onResetScenario;
+  }
+
+  refreshLanguage(scenarios: HardwareScenario[]): void {
+    this.scenarios = scenarios;
+    const sc = this.scenarios.find((s) => s.id === this.activeScenarioId);
+    if (sc) this.intercomText = sc.intercom_start;
+    this.renderShell();
   }
 
   setActiveScenario(scenarioId: string): void {
@@ -149,11 +161,16 @@ export class Hardware3DLab {
             type="button"
             class="hw-part ${selected ? "selected" : ""} ${installed ? "installed" : ""}"
             data-part="${p.id}"
-            ${installed ? "disabled" : ""}
           >
             <div class="hw-part-top">
               <span class="hw-part-swatch" style="background:${p.color_hex}"></span>
-              <span class="hw-part-cat">${escapeHtml(p.is_decoy ? "PERIKSA FUNGSI" : p.category)}</span>
+              <span class="hw-part-cat">${escapeHtml(
+                installed
+                  ? t("✓ INSTALLED (INSPECT)", "✓ TERPASANG (INSPEKSI)")
+                  : p.is_decoy
+                    ? t("INSPECT CAREFULLY", "PERIKSA FUNGSI")
+                    : p.category
+              )}</span>
             </div>
             <strong>${escapeHtml(p.label)}</strong>
             <small>${escapeHtml(p.analogy)}</small>
@@ -165,10 +182,10 @@ export class Hardware3DLab {
       .map((slot) => {
         const filled = slot.installed_part !== null;
         return `
-          <button type="button" class="hw-slot-chip ${filled ? "filled" : ""}" data-slot="${slot.id}" ${filled ? "disabled" : ""}>
+          <button type="button" class="hw-slot-chip ${filled ? "filled" : ""}" data-slot="${slot.id}">
             <span class="slot-dot" style="background:${filled ? "#22c55e" : slot.accent_hex}"></span>
             <span>${escapeHtml(slot.label)}</span>
-            <small>${filled ? "TERPASANG" : "KLIK PASANG"}</small>
+            <small>${filled ? t("✓ SEATED", "✓ TERPASANG") : t("CLICK INSTALL", "KLIK PASANG")}</small>
           </button>`;
       })
       .join("");
@@ -177,7 +194,7 @@ export class Hardware3DLab {
       ? `
         <div class="cb-audio-pop" id="cb-audio-pop">
           <div class="cb-audio-row">
-            <span>Efek Suara (SFX)</span>
+            <span>${t("Sound Effects (SFX)", "Efek Suara (SFX)")}</span>
             <button type="button" class="cb-hud-btn ${sfx.enabled ? "primary" : ""}" id="cb-sfx-toggle">${sfx.enabled ? "ON" : "OFF"}</button>
           </div>
           <label class="cb-audio-vol">
@@ -196,9 +213,9 @@ export class Hardware3DLab {
                 Case File (${escapeHtml(sc.case_id)})
               </button>
               <button type="button" class="cf-tab ${this.caseFileTab === "parts" ? "active" : ""}" data-cftab="parts">
-                Parts &amp; Function (${sc.parts.length} Objek)
+                Parts &amp; Function (${sc.parts.length} ${t("Objects", "Objek")})
               </button>
-              <button type="button" class="cf-close" id="cf-close">TUTUP ✕</button>
+              <button type="button" class="cf-close" id="cf-close">${t("CLOSE ✕", "TUTUP ✕")}</button>
             </div>
             <div class="cf-body">
               ${
@@ -207,15 +224,27 @@ export class Hardware3DLab {
                      <h4>${escapeHtml(sc.title)}</h4>
                      <p class="cf-narrative">${escapeHtml(sc.briefing)}</p>
                      <div class="cf-steps">
-                       <strong>Prosedur Cold Boot v4.0:</strong>
+                       <strong>${t("Cold Boot v4.1 Procedure:", "Prosedur Cold Boot v4.1:")}</strong>
                        <ol>
-                         <li>Klik komponen 3D di atas meja (kiri) untuk <strong>zoom inspeksi</strong> &amp; memilihnya (atau klik map <strong>Case File 3D</strong> ber-tab warna di pojok meja!).</li>
-                         <li>Bedakan komponen asli vs <strong>jebakan (decoy)</strong> dari bentuk fisiknya &amp; tab <em>Parts &amp; Function</em>!</li>
-                         <li>Klik kotak slot bercahaya di dalam casing/rak 3D untuk memasang model 3D komponen tersebut.</li>
-                         <li>Setelah semua <strong>${sc.slots.length}/${sc.slots.length} komponen inti</strong> terpasang, klik <strong>Saklar POWER Merah</strong> agar monitor 3D booting!</li>
+                         <li>${t(
+                           "Click any 3D component on the left bench to <strong>zoom-inspect</strong> &amp; select it (or click the 3D <strong>Manila Case File</strong> on the corner!).",
+                           "Klik komponen 3D di atas meja (kiri) untuk <strong>zoom inspeksi</strong> &amp; memilihnya (atau klik map <strong>Case File 3D</strong> ber-tab warna di pojok meja!)."
+                         )}</li>
+                         <li>${t(
+                           "Distinguish authentic desktop parts from <strong>decoys</strong> by physical shape &amp; the <em>Parts &amp; Function</em> tab!",
+                           "Bedakan komponen asli vs <strong>jebakan (decoy)</strong> dari bentuk fisiknya &amp; tab <em>Parts &amp; Function</em>!"
+                         )}</li>
+                         <li>${t(
+                           "Click a glowing target slot inside the 3D chassis/rack to seat your selected component.",
+                           "Klik kotak slot bercahaya di dalam casing/rak 3D untuk memasang model 3D komponen tersebut."
+                         )}</li>
+                         <li>${t(
+                           `Once all <strong>${sc.slots.length}/${sc.slots.length} core parts</strong> are seated, flip the red <strong>POWER Switch</strong> on the front of the chassis or HUD!`,
+                           `Setelah semua <strong>${sc.slots.length}/${sc.slots.length} komponen inti</strong> terpasang, klik <strong>Saklar POWER Merah</strong> di depan casing atau HUD agar monitor 3D booting!`
+                         )}</li>
                        </ol>
                      </div>`
-                  : `<div class="cf-stamp">PARTS &amp; FUNCTION — CHECKLIST PEMERIKSAAN BUKTI (${sc.parts.length} OBJEK)</div>
+                  : `<div class="cf-stamp">PARTS &amp; FUNCTION — ${t("EVIDENCE CHECKLIST", "CHECKLIST PEMERIKSAAN BUKTI")} (${sc.parts.length} ${t("OBJECTS", "OBJEK")})</div>
                      <div class="cf-parts-list">
                        ${sc.parts
                          .map((p) => {
@@ -243,18 +272,18 @@ export class Hardware3DLab {
     const inspectBanner = this.inspectedPart
       ? `<div class="cb-inspect-card">
            <div>
-             <strong>🔍 INSPEKSI ZOOM: ${escapeHtml(this.inspectedPart.label)}</strong>
+             <strong>🔍 ${t("ZOOM INSPECT:", "INSPEKSI ZOOM:")} ${escapeHtml(this.inspectedPart.label)}</strong>
              <span>${escapeHtml(this.inspectedPart.function_desc)} · <em>${escapeHtml(this.inspectedPart.position_desc)}</em></span>
            </div>
-           <button type="button" class="cb-hud-btn" id="cb-unzoom">🎯 RESET KAMERA</button>
+           <button type="button" class="cb-hud-btn" id="cb-unzoom">🎯 ${t("RESET CAMERA", "RESET KAMERA")}</button>
          </div>`
       : "";
 
     const centerCounterHtml = booted
-      ? `<span class="cb-counter done">✓ POWER ON · BOOTING BERHASIL</span>`
+      ? `<span class="cb-counter done">✓ ${t("POWER ON · BOOT COMPLETE", "POWER ON · BOOTING BERHASIL")}</span>`
       : readyForPower
-        ? `<button type="button" class="cb-power-cta" id="cb-power-btn">⚡ NYALAKAN POWER (${installedCount}/${sc.slots.length})</button>`
-        : `<span class="cb-counter">${installedCount} / ${sc.slots.length} Parts placed</span>`;
+        ? `<button type="button" class="cb-power-cta" id="cb-power-btn">⚡ ${t("POWER ON SYSTEM", "NYALAKAN POWER")} (${installedCount}/${sc.slots.length})</button>`
+        : `<button type="button" class="cb-counter clickable-counter" id="cb-power-btn" title="${t("Click to test POST / see remaining parts", "Klik untuk cek komponen yang belum terpasang")}">${installedCount} / ${sc.slots.length} ${t("Parts placed", "Terpasang")}</button>`;
 
     this.disposeThree();
 
@@ -268,14 +297,15 @@ export class Hardware3DLab {
           <div class="cb-hud-top">
             <div class="cb-hud-left">
               <button type="button" class="cb-hud-btn primary" id="cb-casefile">📁 Case File (${escapeHtml(sc.case_id)})</button>
-              <button type="button" class="cb-hud-btn" id="cb-help">💡 Ask for Help</button>
+              <button type="button" class="cb-hud-btn" id="cb-help">💡 ${t("Ask for Help", "Minta Bantuan")}</button>
             </div>
             <div class="cb-hud-center">${centerCounterHtml}</div>
             <div class="cb-hud-right">
-              <button type="button" class="cb-hud-btn" id="cb-audio-btn" title="Audio Settings">${sfx.enabled ? "🔊" : "🔇"}</button>
-              <button type="button" class="cb-hud-btn" id="cb-autorotate" title="Putar otomatis">${this.autoRotate ? "⏸" : "↻"}</button>
-              <button type="button" class="cb-hud-btn" id="cb-resetcam" title="Reset kamera">🎯</button>
-              <button type="button" class="cb-hud-btn" id="cb-fullscreen" title="Mode Layar Penuh">${this.isFullscreen ? "⤢ KELUAR" : "⛶ FULL"}</button>
+              <button type="button" class="cb-hud-btn" id="cb-reset-3d" title="${t("Reset this 3D scenario to rebuild from scratch", "Ulangi rakit skenario 3D ini dari awal")}">↺ ${t("Reset 3D", "Reset 3D")}</button>
+              <button type="button" class="cb-hud-btn" id="cb-audio-btn" title="${t("Audio Settings", "Pengaturan Audio")}">${sfx.enabled ? "🔊" : "🔇"}</button>
+              <button type="button" class="cb-hud-btn" id="cb-autorotate" title="${t("Auto-rotate camera", "Putar otomatis")}">${this.autoRotate ? "⏸" : "↻"}</button>
+              <button type="button" class="cb-hud-btn" id="cb-resetcam" title="${t("Reset camera angle", "Reset kamera")}">🎯</button>
+              <button type="button" class="cb-hud-btn" id="cb-fullscreen" title="${t("Toggle Fullscreen", "Mode Layar Penuh")}">${this.isFullscreen ? t("⤢ EXIT", "⤢ KELUAR") : "⛶ FULL"}</button>
             </div>
           </div>
 
@@ -285,7 +315,10 @@ export class Hardware3DLab {
 
           <div class="cb-bottom-overlay">
             <div class="cb-micro-prompt" id="hw3d-hud">
-              KLIK komponen 3D di meja untuk zoom inspeksi &amp; pilih · KLIK slot casing untuk pasang · DRAG putar 360°
+              ${t(
+                "CLICK any 3D part on the bench to zoom-inspect & select · CLICK a glowing slot to install · DRAG to orbit 360°",
+                "KLIK komponen 3D di meja untuk zoom inspeksi & pilih · KLIK slot casing untuk pasang · DRAG putar 360°"
+              )}
             </div>
             <div class="cb-intercom ${this.lastFeedbackOk ? "ok" : "err"}">
               <span class="cb-intercom-dot"></span>
@@ -297,10 +330,16 @@ export class Hardware3DLab {
 
         ${inspectBanner}
 
-        <div class="hw-section-label">KOMPONEN 3D DI MEJA (${sc.parts.length} OBJEK — TERMASUK JEBAKAN / DECOY!)</div>
+        <div class="hw-section-label">${t(
+          `3D PARTS ON WORKBENCH (${sc.parts.length} OBJECTS — INCLUDES DECOYS!)`,
+          `KOMPONEN 3D DI MEJA (${sc.parts.length} OBJEK — TERMASUK JEBAKAN / DECOY!)`
+        )}</div>
         <div class="hw-parts-grid">${partsHtml}</div>
 
-        <div class="hw-section-label">SLOT TARGET (${sc.slots.length} SLOT — KLIK DI MODEL 3D ATAU TOMBOL CEPAT DI BAWAH)</div>
+        <div class="hw-section-label">${t(
+          `TARGET SLOTS (${sc.slots.length} SLOTS — CLICK IN 3D OR QUICK BUTTONS BELOW)`,
+          `SLOT TARGET (${sc.slots.length} SLOT — KLIK DI MODEL 3D ATAU TOMBOL CEPAT DI BAWAH)`
+        )}</div>
         <div class="hw-slot-chips">${slotChipsHtml}</div>
       </div>
     `;
@@ -353,10 +392,15 @@ export class Hardware3DLab {
       sfx.playClick();
       const missing = sc.slots.find((s) => s.installed_part === null);
       if (missing) {
-        this.intercomText = `Senior Mentor via Interkom: Coba cari komponen untuk '${missing.label}'! Petunjuk: ${missing.hint}`;
+        this.intercomText = t(
+          `Senior Mentor via Intercom: Look for the part fitting '${missing.label}'! Hint: ${missing.hint}`,
+          `Senior Mentor via Interkom: Coba cari komponen untuk '${missing.label}'! Petunjuk: ${missing.hint}`
+        );
       } else if (!sc.powered_on) {
-        this.intercomText =
-          "Senior Mentor via Interkom: Semua komponen inti sudah terpasang! Klik saklar POWER merah pada casing 3D atau tombol ⚡ di HUD!";
+        this.intercomText = t(
+          "Senior Mentor via Intercom: All core components are seated! Flip the red POWER switch on the front of the 3D chassis or click ⚡ in the HUD!",
+          "Senior Mentor via Interkom: Semua komponen inti sudah terpasang! Klik saklar POWER merah pada casing 3D atau tombol ⚡ di HUD!"
+        );
       } else {
         this.intercomText = sc.intercom_complete;
       }
@@ -364,6 +408,19 @@ export class Hardware3DLab {
       this.updateIntercomUi();
     };
     this.container.querySelector("#cb-help")?.addEventListener("click", triggerHelp);
+
+    this.container.querySelector("#cb-reset-3d")?.addEventListener("click", () => {
+      sfx.playClick();
+      this.selectedPartId = null;
+      this.inspectedPart = null;
+      this.resetCameraGoal();
+      this.intercomText = t(
+        "Senior Mentor via Intercom: 3D scenario reset! Rebuild cleanly from scratch.",
+        "Senior Mentor via Interkom: Skenario 3D di-reset bersih! Silakan rakit ulang dari awal."
+      );
+      this.lastFeedbackOk = true;
+      this.onResetScenario?.(this.activeScenarioId);
+    });
 
     this.container.querySelector("#cb-power-btn")?.addEventListener("click", () => {
       this.triggerPowerOn();
@@ -433,8 +490,21 @@ export class Hardware3DLab {
   private selectPart(partId: string): void {
     const sc = this.scenarios.find((s) => s.id === this.activeScenarioId);
     if (!sc) return;
-    if (sc.slots.some((s) => s.installed_part === partId)) return;
     const part = sc.parts.find((p) => p.id === partId) ?? null;
+    const installedSlot = sc.slots.find((s) => s.installed_part === partId);
+    if (installedSlot && part) {
+      this.selectedPartId = null;
+      this.inspectedPart = part;
+      this.focusOnPosition(installedSlot.pos[0], installedSlot.pos[1], installedSlot.pos[2]);
+      sfx.playClick();
+      this.intercomText = t(
+        `Already seated in '${installedSlot.label}': ${part.function_desc}`,
+        `Sudah terpasang di '${installedSlot.label}': ${part.function_desc}`
+      );
+      this.lastFeedbackOk = true;
+      this.renderShell();
+      return;
+    }
     this.selectedPartId = partId;
     this.inspectedPart = part;
     if (part) {
@@ -442,8 +512,11 @@ export class Hardware3DLab {
     }
     sfx.playClick();
     this.intercomText = part
-      ? `Inspeksi '${part.label}': ${part.analogy} — Sekarang klik slot yang cocok di casing 3D!`
-      : "Komponen dipilih.";
+      ? t(
+          `Inspecting '${part.label}': ${part.analogy} — Now click the matching glowing slot in the 3D chassis!`,
+          `Inspeksi '${part.label}': ${part.analogy} — Sekarang klik slot yang cocok di casing 3D!`
+        )
+      : t("Component selected.", "Komponen dipilih.");
     this.lastFeedbackOk = true;
     this.renderShell();
   }
@@ -451,13 +524,31 @@ export class Hardware3DLab {
   private tryInstallSlot(slotId: string): void {
     const sc = this.scenarios.find((s) => s.id === this.activeScenarioId);
     if (!sc) return;
+    const slot = sc.slots.find((s) => s.id === slotId);
+    if (slot?.installed_part) {
+      const part = sc.parts.find((p) => p.id === slot.installed_part) ?? null;
+      this.inspectedPart = part;
+      this.focusOnPosition(slot.pos[0], slot.pos[1], slot.pos[2]);
+      sfx.playClick();
+      this.intercomText = part
+        ? t(
+            `Slot '${slot.label}' has '${part.label}' installed! Click ↺ Reset 3D if you want to rebuild.`,
+            `Slot '${slot.label}' sudah terisi '${part.label}'! Klik ↺ Reset 3D kalau ingin merakit ulang.`
+          )
+        : t(`Slot '${slot.label}' is already filled.`, `Slot '${slot.label}' sudah terpasang.`);
+      this.lastFeedbackOk = true;
+      this.renderShell();
+      return;
+    }
 
     if (!this.selectedPartId) {
-      const slot = sc.slots.find((s) => s.id === slotId);
       sfx.playClick();
       this.intercomText = slot
-        ? `Inspeksi Slot '${slot.label}': ${slot.hint} (Pilih komponen dulu di meja kiri!)`
-        : "Pilih komponen dulu di atas meja kiri!";
+        ? t(
+            `Inspecting Slot '${slot.label}': ${slot.hint} (Pick a component on the left bench first!)`,
+            `Inspeksi Slot '${slot.label}': ${slot.hint} (Pilih komponen dulu di meja kiri!)`
+          )
+        : t("Pick a component on the left bench first!", "Pilih komponen dulu di atas meja kiri!");
       this.lastFeedbackOk = true;
       this.updateIntercomUi();
       return;
@@ -710,7 +801,7 @@ export class Hardware3DLab {
       ctx.fillText("COLD BOOT LAB", 28, 224);
       ctx.font = "13px monospace";
       ctx.fillStyle = "#451a03";
-      ctx.fillText("KLIK BUKA DOSSIER", 28, 252);
+      ctx.fillText(getLang() === "en" ? "CLICK OPEN DOSSIER" : "KLIK BUKA DOSSIER", 28, 252);
     }
     const tex = new THREE.CanvasTexture(canvas);
     this.proceduralTextures.push(tex);
@@ -1106,8 +1197,8 @@ export class Hardware3DLab {
       this.rackLeds = [];
       this.powerButtonMesh = null;
       this.powerButtonMat = null;
-      this.caseFileMesh = null;
-      this.helpTabletMesh = null;
+      this.caseFileObj = null;
+      this.helpTabletObj = null;
 
       this.buildLabRoomEnvironment(scene, sc);
       this.buildMonitorScreen(scene, sc, readyForPower, booted);
@@ -1346,7 +1437,6 @@ export class Hardware3DLab {
     );
     cfMesh.userData.caseFileObj = true;
     cfGroup.add(cfMesh);
-    this.caseFileMesh = cfMesh;
 
     const tabColors = [0xdc2626, 0xeab308, 0x22c55e];
     tabColors.forEach((col, i) => {
@@ -1359,6 +1449,7 @@ export class Hardware3DLab {
       cfGroup.add(tab);
     });
     scene.add(cfGroup);
+    this.caseFileObj = cfGroup;
 
     // Clickable 3D Mentor Help Tablet Stand on front-right desk corner!
     const tabTex = this.createHelpTabletTexture();
@@ -1380,15 +1471,16 @@ export class Hardware3DLab {
     );
     tabScreen.userData.helpTabletObj = true;
     tabStand.add(tabScreen);
-    this.helpTabletMesh = tabScreen;
 
     const tabFoot = new THREE.Mesh(
       new THREE.BoxGeometry(0.24, 0.04, 0.22),
       new THREE.MeshStandardMaterial({ color: 0x1e293b })
     );
     tabFoot.position.set(0, -0.2, -0.02);
+    tabFoot.userData.helpTabletObj = true;
     tabStand.add(tabFoot);
     scene.add(tabStand);
+    this.helpTabletObj = tabStand;
   }
 
   private buildMonitorScreen(
@@ -1440,19 +1532,37 @@ export class Hardware3DLab {
         });
       } else if (readyForPower) {
         ctx.fillStyle = "#fbbf24";
-        ctx.fillText("⚡ HARDWARE READY — TEKAN SAKLAR POWER!", 24, 114);
+        ctx.fillText(
+          getLang() === "en" ? "⚡ HARDWARE READY — FLIP POWER SWITCH!" : "⚡ HARDWARE READY — TEKAN SAKLAR POWER!",
+          24,
+          114
+        );
         ctx.font = "14px monospace";
         ctx.fillStyle = "#e2e8f0";
-        ctx.fillText("Semua komponen inti terpasang presisi.", 24, 154);
-        ctx.fillText("Klik saklar merah pada casing 3D atau HUD!", 24, 184);
+        ctx.fillText(
+          getLang() === "en" ? "All core components seated accurately." : "Semua komponen inti terpasang presisi.",
+          24,
+          154
+        );
+        ctx.fillText(
+          getLang() === "en" ? "Click the red POWER switch on chassis or HUD!" : "Klik saklar merah pada casing 3D atau HUD!",
+          24,
+          184
+        );
       } else {
         ctx.fillStyle = "#4ade80";
-        ctx.fillText("FORENSIC RECOVERY SYSTEM v4.0", 24, 58);
+        ctx.fillText("FORENSIC RECOVERY SYSTEM v4.1", 24, 58);
         ctx.font = "14px monospace";
         ctx.fillStyle = "#94a3b8";
         ctx.fillText("Awaiting machine assembly...", 24, 96);
         ctx.fillStyle = "#38bdf8";
-        ctx.fillText(`[ Case ${sc.case_id} · Pasang ${sc.slots.length} komponen inti ]`, 24, 134);
+        ctx.fillText(
+          getLang() === "en"
+            ? `[ Case ${sc.case_id} · Seat ${sc.slots.length} core components ]`
+            : `[ Case ${sc.case_id} · Pasang ${sc.slots.length} komponen inti ]`,
+          24,
+          134
+        );
       }
     }
 
@@ -1577,16 +1687,16 @@ export class Hardware3DLab {
         this.animatedFans.push(rotor);
       }
 
-      // Iconic Bright Red Rocker Power Switch on front-left vertical corner wall!
+      // Iconic Bright Red Rocker Power Switch clearly visible & clickable on FRONT-LEFT exterior face!
       const pwrFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(0.06, 0.18, 0.12),
+        new THREE.BoxGeometry(0.18, 0.22, 0.06),
         new THREE.MeshStandardMaterial({ color: 0x0f172a })
       );
-      pwrFrame.position.set(-0.27, 0.36, 0.88);
+      pwrFrame.position.set(-0.04, 0.34, 1.12);
       scene.add(pwrFrame);
 
-      const pwrBtn = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.13, 0.08), pwrMat);
-      pwrBtn.position.set(-0.28, 0.36, 0.88);
+      const pwrBtn = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.09), pwrMat);
+      pwrBtn.position.set(-0.04, 0.34, 1.14);
       pwrBtn.userData.powerBtn = true;
       scene.add(pwrBtn);
       this.powerButtonMesh = pwrBtn;
@@ -1680,52 +1790,84 @@ export class Hardware3DLab {
   }
 
   private bindCanvasEvents(canvas: HTMLCanvasElement, onHelpTrigger: () => void): void {
-    canvas.addEventListener("pointerdown", (ev) => {
-      this.isDragging = true;
-      this.dragMoved = false;
-      this.lastX = ev.clientX;
-      this.lastY = ev.clientY;
-    });
+    this.canvasAbort?.abort();
+    const ac = new AbortController();
+    this.canvasAbort = ac;
+    let downX = 0;
+    let downY = 0;
 
-    window.addEventListener("pointerup", () => {
-      this.isDragging = false;
-    });
-
-    canvas.addEventListener("pointermove", (ev) => {
-      const rect = canvas.getBoundingClientRect();
-      this.pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-      this.pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
-
-      if (this.isDragging) {
-        const dx = ev.clientX - this.lastX;
-        const dy = ev.clientY - this.lastY;
-        if (Math.abs(dx) + Math.abs(dy) > 3) this.dragMoved = true;
-        this.azimuth -= dx * 0.008;
-        this.polar = Math.max(0.35, Math.min(1.42, this.polar - dy * 0.008));
+    canvas.addEventListener(
+      "pointerdown",
+      (ev) => {
+        this.isDragging = true;
+        this.dragMoved = false;
         this.lastX = ev.clientX;
         this.lastY = ev.clientY;
-        return;
-      }
+        downX = ev.clientX;
+        downY = ev.clientY;
+      },
+      { signal: ac.signal }
+    );
 
-      this.updateHover(canvas);
-    });
+    window.addEventListener(
+      "pointerup",
+      () => {
+        this.isDragging = false;
+      },
+      { signal: ac.signal }
+    );
 
-    canvas.addEventListener("click", () => {
-      if (this.dragMoved || !this.hoveredInfo) return;
-      if (this.hoveredInfo.kind === "part") {
-        this.selectPart(this.hoveredInfo.id);
-      } else if (this.hoveredInfo.kind === "slot") {
-        this.tryInstallSlot(this.hoveredInfo.id);
-      } else if (this.hoveredInfo.kind === "power") {
-        this.triggerPowerOn();
-      } else if (this.hoveredInfo.kind === "casefile") {
-        sfx.playClick();
-        this.showCaseFile = true;
-        this.renderShell();
-      } else if (this.hoveredInfo.kind === "helptablet") {
-        onHelpTrigger();
-      }
-    });
+    canvas.addEventListener(
+      "pointermove",
+      (ev) => {
+        this.updatePointerFromClient(canvas, ev.clientX, ev.clientY);
+
+        if (this.isDragging) {
+          const dx = ev.clientX - this.lastX;
+          const dy = ev.clientY - this.lastY;
+          if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 7) {
+            this.dragMoved = true;
+          }
+          if (this.dragMoved) {
+            this.azimuth -= dx * 0.008;
+            this.polar = Math.max(0.35, Math.min(1.42, this.polar - dy * 0.008));
+          }
+          this.lastX = ev.clientX;
+          this.lastY = ev.clientY;
+          return;
+        }
+
+        this.updateHover(canvas);
+      },
+      { signal: ac.signal }
+    );
+
+    canvas.addEventListener(
+      "click",
+      (ev) => {
+        if (this.dragMoved) return;
+        // Always perform a fresh raycast at the exact click coordinates (works reliably on mouse + touchpad!)
+        this.updatePointerFromClient(canvas, ev.clientX, ev.clientY);
+        const hit = this.raycastAtPointer();
+        this.hoveredInfo = hit;
+        if (!hit) return;
+
+        if (hit.kind === "part") {
+          this.selectPart(hit.id);
+        } else if (hit.kind === "slot") {
+          this.tryInstallSlot(hit.id);
+        } else if (hit.kind === "power") {
+          this.triggerPowerOn();
+        } else if (hit.kind === "casefile") {
+          sfx.playClick();
+          this.showCaseFile = true;
+          this.renderShell();
+        } else if (hit.kind === "helptablet") {
+          onHelpTrigger();
+        }
+      },
+      { signal: ac.signal }
+    );
 
     canvas.addEventListener(
       "wheel",
@@ -1733,36 +1875,50 @@ export class Hardware3DLab {
         ev.preventDefault();
         this.targetRadius = Math.max(2.6, Math.min(8.2, this.targetRadius + ev.deltaY * 0.004));
       },
-      { passive: false }
+      { passive: false, signal: ac.signal }
     );
   }
 
-  private updateHover(canvas: HTMLCanvasElement): void {
-    if (!this.camera) return;
+  private updatePointerFromClient(canvas: HTMLCanvasElement, clientX: number, clientY: number): void {
+    const rect = canvas.getBoundingClientRect();
+    this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  }
+
+  private raycastAtPointer(): { kind: "slot" | "part" | "power" | "casefile" | "helptablet"; id: string } | null {
+    if (!this.camera) return null;
     this.raycaster.setFromCamera(this.pointer, this.camera);
 
     const targets: THREE.Object3D[] = [
       ...this.deskPartVisuals.map((v) => v.group),
       ...this.slotVisuals.map((v) => v.hitMesh),
       ...(this.powerButtonMesh ? [this.powerButtonMesh] : []),
-      ...(this.caseFileMesh ? [this.caseFileMesh] : []),
-      ...(this.helpTabletMesh ? [this.helpTabletMesh] : [])
+      ...(this.caseFileObj ? [this.caseFileObj] : []),
+      ...(this.helpTabletObj ? [this.helpTabletObj] : [])
     ];
     const hits = this.raycaster.intersectObjects(targets, true);
     const hitObj = hits[0]?.object;
 
-    let next: { kind: "slot" | "part" | "power" | "casefile" | "helptablet"; id: string } | null = null;
     if (hitObj?.userData?.powerBtn) {
-      next = { kind: "power", id: "power" };
-    } else if (hitObj?.userData?.caseFileObj) {
-      next = { kind: "casefile", id: "casefile" };
-    } else if (hitObj?.userData?.helpTabletObj) {
-      next = { kind: "helptablet", id: "helptablet" };
-    } else if (typeof hitObj?.userData?.partId === "string") {
-      next = { kind: "part", id: hitObj.userData.partId };
-    } else if (typeof hitObj?.userData?.slotId === "string") {
-      next = { kind: "slot", id: hitObj.userData.slotId };
+      return { kind: "power", id: "power" };
     }
+    if (hitObj?.userData?.caseFileObj) {
+      return { kind: "casefile", id: "casefile" };
+    }
+    if (hitObj?.userData?.helpTabletObj) {
+      return { kind: "helptablet", id: "helptablet" };
+    }
+    if (typeof hitObj?.userData?.partId === "string") {
+      return { kind: "part", id: hitObj.userData.partId };
+    }
+    if (typeof hitObj?.userData?.slotId === "string") {
+      return { kind: "slot", id: hitObj.userData.slotId };
+    }
+    return null;
+  }
+
+  private updateHover(canvas: HTMLCanvasElement): void {
+    const next = this.raycastAtPointer();
 
     this.hoveredInfo = next;
     canvas.style.cursor = next ? "pointer" : "grab";
@@ -1776,26 +1932,37 @@ export class Hardware3DLab {
 
     if (this.hudEl) {
       if (!next) {
-        this.hudEl.textContent =
-          "KLIK komponen 3D di meja untuk zoom inspeksi & pilih · KLIK slot casing untuk pasang · DRAG putar 360°";
+        this.hudEl.textContent = t(
+          "CLICK any 3D part on the bench to zoom-inspect & select · CLICK a glowing slot to install · DRAG to orbit 360°",
+          "KLIK komponen 3D di meja untuk zoom inspeksi & pilih · KLIK slot casing untuk pasang · DRAG putar 360°"
+        );
       } else if (next.kind === "power") {
-        this.hudEl.textContent = "⚡ SAKLAR POWER MERAH — Klik untuk menyalakan sistem & booting monitor 3D!";
+        this.hudEl.textContent = t(
+          "⚡ RED POWER SWITCH — Click to power on the system & boot the 3D monitor!",
+          "⚡ SAKLAR POWER MERAH — Klik untuk menyalakan sistem & booting monitor 3D!"
+        );
       } else if (next.kind === "casefile") {
-        this.hudEl.textContent = "📁 MAP CASE FILE CLASSIFIED — Klik untuk membuka Dossier & Daftar Parts!";
+        this.hudEl.textContent = t(
+          "📁 CLASSIFIED CASE FILE — Click to open Briefing & Parts Checklist!",
+          "📁 MAP CASE FILE CLASSIFIED — Klik untuk membuka Dossier & Daftar Parts!"
+        );
       } else if (next.kind === "helptablet") {
-        this.hudEl.textContent = "💡 TABLET MENTOR — Klik untuk meminta bantuan langkah berikutnya!";
+        this.hudEl.textContent = t(
+          "💡 MENTOR TABLET — Click to ask your Senior Mentor for the next step!",
+          "💡 TABLET MENTOR — Klik untuk meminta bantuan langkah berikutnya!"
+        );
       } else if (next.kind === "part") {
         const p = this.deskPartVisuals.find((v) => v.part.id === next.id)?.part;
         this.hudEl.textContent = p
-          ? `🔍 KLIK ZOOM INSPEKSI & PILIH: ${p.label} — ${p.analogy}`
-          : "Klik untuk memilih komponen";
+          ? `🔍 ${t("CLICK TO INSPECT & SELECT:", "KLIK ZOOM INSPEKSI & PILIH:")} ${p.label} — ${p.analogy}`
+          : t("Click to select component", "Klik untuk memilih komponen");
       } else {
         const s = this.slotVisuals.find((v) => v.slot.id === next.id)?.slot;
         this.hudEl.textContent = s
           ? s.installed_part
-            ? `✓ TERPASANG: ${s.label}`
+            ? `✓ ${t("SEATED:", "TERPASANG:")} ${s.label} (${t("click to inspect", "klik inspeksi")})`
             : this.selectedPartId
-              ? `KLIK PASANG '${this.selectedPartId}' KE ${s.label}`
+              ? `${t("CLICK TO INSTALL", "KLIK PASANG")} '${this.selectedPartId}' -> ${s.label}`
               : `SLOT: ${s.label} — ${s.hint}`
           : "";
       }
@@ -1832,27 +1999,31 @@ export class Hardware3DLab {
       this.renderer.dispose();
       this.renderer = null;
     }
+    if (this.canvasAbort) {
+      this.canvasAbort.abort();
+      this.canvasAbort = null;
+    }
     this.scene = null;
     this.camera = null;
     this.slotVisuals = [];
     this.deskPartVisuals = [];
     this.animatedFans = [];
     this.rackLeds = [];
-    this.caseFileMesh = null;
-    this.helpTabletMesh = null;
+    this.caseFileObj = null;
+    this.helpTabletObj = null;
   }
 }
 
 function shortScenarioLabel(id: string): string {
   switch (id) {
     case "pc-desktop":
-      return "1. Cold Boot PC 3D (7+3)";
+      return t("1. Cold Boot PC 3D (7+3)", "1. Cold Boot PC 3D (7+3)");
     case "office-network":
-      return "2. Jaringan Kantor";
+      return t("2. Office Network", "2. Jaringan Kantor");
     case "server-rack":
-      return "3. Server Rack 4U";
+      return t("3. 4U Server Rack", "3. Server Rack 4U");
     case "forensics-lab":
-      return "4. Forensik Disk";
+      return t("4. Disk Forensics", "4. Forensik Disk");
     default:
       return id;
   }

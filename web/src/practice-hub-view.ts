@@ -1,3 +1,4 @@
+import { getLang, preserveFocusAfter, t } from "./i18n";
 import { sfx } from "./sfx";
 import type { SimpleFeedback, UiStateSnapshot } from "./types";
 
@@ -7,10 +8,13 @@ export interface PracticeHubUiState {
   ctfTeam: string;
   ctfDiff: string;
   ctfFeedback: string | null;
+  ctfOpenHints: Record<string, boolean>;
   // SOC Simulator state
   socMode: "triage" | "ciso";
   socSelectedAlertId: string;
   socDecisions: Record<string, { verdict: string; action: string; correct: boolean; note: string }>;
+  socDraftVerdict: Record<string, string>;
+  socDraftAction: Record<string, string>;
   socSiemQuery: string;
   socIpLookup: string;
   socStartTimeMs: number;
@@ -47,9 +51,12 @@ export function createInitialPracticeState(): PracticeHubUiState {
     ctfTeam: "ALL",
     ctfDiff: "ALL",
     ctfFeedback: null,
+    ctfOpenHints: {},
     socMode: "triage",
     socSelectedAlertId: "al-101",
     socDecisions: {},
+    socDraftVerdict: {},
+    socDraftAction: {},
     socSiemQuery: "",
     socIpLookup: "",
     socStartTimeMs: Date.now(),
@@ -76,6 +83,18 @@ export function renderPracticeHubView(
   ui: PracticeHubUiState,
   handlers: PracticeHubHandlers
 ): void {
+  preserveFocusAfter(container, () => {
+    renderPracticeHubInner(container, state, ui, handlers);
+  });
+}
+
+function renderPracticeHubInner(
+  container: HTMLElement,
+  state: UiStateSnapshot,
+  ui: PracticeHubUiState,
+  handlers: PracticeHubHandlers
+): void {
+  const lang = getLang();
   let arenaHtml = "";
   if (ui.arena === "challenges") {
     arenaHtml = renderChallengesArena(state, ui);
@@ -91,8 +110,11 @@ export function renderPracticeHubView(
     <div class="hub-shell">
       <div class="hub-banner">
         <div>
-          <span class="tier-kicker">PRACTICE ARENA · 100% GRATIS · 0 LIMIT · RUST WASM</span>
-          <h1>Arena Latihan &amp; <em>Simulator Siber</em></h1>
+          <span class="tier-kicker">${t(
+            "PRACTICE ARENA · 100% FREE · 0 LIMITS · RUST WASM",
+            "PRACTICE ARENA · 100% GRATIS · 0 LIMIT · RUST WASM"
+          )}</span>
+          <h1>${lang === "en" ? "Practice Arena &amp; <em>Cyber Simulators</em>" : "Arena Latihan &amp; <em>Simulator Siber</em>"}</h1>
         </div>
         <div class="hub-subtabs">
           <button type="button" class="ws-tab ${ui.arena === "soc" ? "active" : ""}" data-arena="soc">🛡 SOC SIMULATOR + CISO</button>
@@ -117,6 +139,7 @@ export function renderPracticeHubView(
 }
 
 function renderChallengesArena(state: UiStateSnapshot, ui: PracticeHubUiState): string {
+  const lang = getLang();
   const list = state.practice_hub.challenges.filter((c) => {
     if (ui.ctfTeam !== "ALL" && c.team !== ui.ctfTeam) return false;
     if (ui.ctfDiff !== "ALL" && c.difficulty !== ui.ctfDiff) return false;
@@ -124,8 +147,9 @@ function renderChallengesArena(state: UiStateSnapshot, ui: PracticeHubUiState): 
   });
 
   const cards = list
-    .map(
-      (c) => `
+    .map((c) => {
+      const hintOpen = Boolean(ui.ctfOpenHints[c.id]);
+      return `
         <div class="hub-card">
           <div class="hub-card-top">
             <span class="hub-badge">${escapeHtml(c.team)} · ${escapeHtml(c.difficulty)}</span>
@@ -133,38 +157,42 @@ function renderChallengesArena(state: UiStateSnapshot, ui: PracticeHubUiState): 
           </div>
           <h3>${escapeHtml(c.title)}</h3>
           <p>${escapeHtml(c.prompt)}</p>
-          <div class="flag-mask">Format: <code>${escapeHtml(c.flag_pattern)}</code></div>
+          <div class="flag-mask">${t("Format:", "Format:")} <code>${escapeHtml(c.flag_pattern)}</code></div>
+          ${hintOpen ? `<div class="ctf-hint-inline">💡 ${escapeHtml(c.hint)}</div>` : ""}
           <div class="hub-card-foot">
             <button type="button" class="btn-outline" data-ctf-launch="${escapeAttr(c.id)}">
-              ▶ BUKA LAB TARGET
+              ▶ ${t("OPEN TARGET LAB", "BUKA LAB TARGET")}
             </button>
-            <button type="button" class="btn-mini" data-ctf-hint="${escapeAttr(c.hint)}">💡 HINT</button>
+            <button type="button" class="btn-mini" data-ctf-hint-id="${escapeAttr(c.id)}">💡 ${hintOpen ? t("HIDE HINT", "TUTUP HINT") : "HINT"}</button>
           </div>
-        </div>`
-    )
+        </div>`;
+    })
     .join("");
 
   return `
     <div class="hub-intro">
-      <h2>CTF Challenges — <em>Uji Diri Tanpa Tuntunan!</em></h2>
-      <p>Berbeda dari Walkthrough, di sini kamu memecahkan masalah sendiri seperti pentester &amp; defender sungguhan.</p>
+      <h2>${lang === "en" ? "CTF Challenges — <em>Test Yourself Unassisted!</em>" : "CTF Challenges — <em>Uji Diri Tanpa Tuntunan!</em>"}</h2>
+      <p>${t(
+        "Unlike guided walkthroughs, here you solve independent security puzzles like a real pentester & defender.",
+        "Berbeda dari Walkthrough, di sini kamu memecahkan masalah sendiri seperti pentester & defender sungguhan."
+      )}</p>
       <div class="ctf-toolbar">
         <select id="ctf-team">
-          <option value="ALL" ${ui.ctfTeam === "ALL" ? "selected" : ""}>Semua Tim (Red/Blue/Purple/AI)</option>
+          <option value="ALL" ${ui.ctfTeam === "ALL" ? "selected" : ""}>${t("All Teams (Red/Blue/Purple/AI)", "Semua Tim (Red/Blue/Purple/AI)")}</option>
           <option value="RED" ${ui.ctfTeam === "RED" ? "selected" : ""}>Red Team</option>
           <option value="BLUE" ${ui.ctfTeam === "BLUE" ? "selected" : ""}>Blue Team</option>
           <option value="PURPLE" ${ui.ctfTeam === "PURPLE" ? "selected" : ""}>Purple Team</option>
           <option value="AI" ${ui.ctfTeam === "AI" ? "selected" : ""}>AI Security</option>
         </select>
         <select id="ctf-diff">
-          <option value="ALL" ${ui.ctfDiff === "ALL" ? "selected" : ""}>Semua Tingkat</option>
+          <option value="ALL" ${ui.ctfDiff === "ALL" ? "selected" : ""}>${t("All Difficulties", "Semua Tingkat")}</option>
           <option value="Easy" ${ui.ctfDiff === "Easy" ? "selected" : ""}>Easy</option>
           <option value="Medium" ${ui.ctfDiff === "Medium" ? "selected" : ""}>Medium</option>
           <option value="Hard" ${ui.ctfDiff === "Hard" ? "selected" : ""}>Hard</option>
         </select>
         <form id="ctf-flag-form" class="ctf-flag-form">
-          <input type="text" id="ctf-flag-input" placeholder="Submit FLAG{...} Challenge di sini" />
-          <button type="submit" class="btn-primary">VERIFIKASI FLAG</button>
+          <input type="text" id="ctf-flag-input" placeholder="${t("Submit Challenge FLAG{...} here", "Submit FLAG{...} Challenge di sini")}" />
+          <button type="submit" class="btn-primary">${t("VERIFY FLAG", "VERIFIKASI FLAG")}</button>
         </form>
       </div>
       ${ui.ctfFeedback ? `<div class="flag-fb ok">${escapeHtml(ui.ctfFeedback)}</div>` : ""}
@@ -173,6 +201,7 @@ function renderChallengesArena(state: UiStateSnapshot, ui: PracticeHubUiState): 
 }
 
 function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string {
+  const lang = getLang();
   const alerts = state.practice_hub.soc_alerts;
   const closedCount = Object.keys(ui.socDecisions).length;
   const tpCount = Object.values(ui.socDecisions).filter((d) => d.verdict === "TP").length;
@@ -184,10 +213,10 @@ function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string 
   const modeBar = `
     <div class="soc-mode-bar">
       <button type="button" class="btn-outline ${ui.socMode === "triage" ? "active-solid" : ""}" data-soc-mode="triage">
-        🚨 MODE 1: LIVE ALERT TRIAGE &amp; SIEM (${closedCount}/${alerts.length})
+        🚨 ${t("MODE 1: LIVE ALERT TRIAGE & SIEM", "MODE 1: LIVE ALERT TRIAGE & SIEM")} (${closedCount}/${alerts.length})
       </button>
       <button type="button" class="btn-outline ${ui.socMode === "ciso" ? "active-solid" : ""}" data-soc-mode="ciso">
-        🏢 MODE 2: GAME CISO 7 INSIDEN (SIBERSECURE!)
+        🏢 ${t("MODE 2: CISO 7-INCIDENT GAME (SIBERSECURE!)", "MODE 2: GAME CISO 7 INSIDEN (SIBERSECURE!)")}
       </button>
     </div>`;
 
@@ -202,7 +231,7 @@ function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string 
             <h4>${escapeHtml(inc.title)}</h4>
             <p>${escapeHtml(inc.description)}</p>
             <select class="ciso-select" data-ciso-inc="${inc.id}">
-              <option value="">-- Tugaskan Spesialis --</option>
+              <option value="">-- ${t("Assign Specialist", "Tugaskan Spesialis")} --</option>
               ${roles
                 .map((r) => `<option value="${escapeAttr(r)}" ${picked === r ? "selected" : ""}>${escapeHtml(r)}</option>`)
                 .join("")}
@@ -216,20 +245,30 @@ function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string 
       <div class="soc-panel">
         <div class="soc-panel-head">
           <div>
-            <h2>Selamat Datang di <em>SiberSecure!</em> (Simulasi CISO — 7 Insiden Serentak)</h2>
-            <p>Bayangkan kamu adalah CISO perusahaan. 7 insiden terjadi bersamaan! Tugaskan peran tim siber paling tepat pada setiap lokasi untuk membuka <code>FLAG{CISO_TIM_SIBER_KOMPAK}</code>.</p>
+            <h2>${
+              lang === "en"
+                ? "Welcome to <em>SiberSecure!</em> (CISO Simulation — 7 Concurrent Incidents)"
+                : "Selamat Datang di <em>SiberSecure!</em> (Simulasi CISO — 7 Insiden Serentak)"
+            }</h2>
+            <p>${t(
+              "You are the company CISO. 7 security incidents just hit at once! Assign the exact right cyber specialist to each zone to unlock <code>FLAG{CISO_TIM_SIBER_KOMPAK}</code>.",
+              "Bayangkan kamu adalah CISO perusahaan. 7 insiden terjadi bersamaan! Tugaskan peran tim siber paling tepat pada setiap lokasi untuk membuka <code>FLAG{CISO_TIM_SIBER_KOMPAK}</code>."
+            )}</p>
           </div>
-          <button type="button" class="btn-primary" id="btn-grade-ciso">✓ PERIKSA PENUGASAN TIM (7/7)</button>
+          <button type="button" class="btn-primary" id="btn-grade-ciso">✓ ${t("CHECK TEAM ASSIGNMENTS (7/7)", "PERIKSA PENUGASAN TIM (7/7)")}</button>
         </div>
-        ${ui.cisoResultMsg ? `<div class="flag-fb ${ui.cisoResultMsg.includes("SEMPURNA") ? "ok" : "err"}">${escapeHtml(ui.cisoResultMsg)}</div>` : ""}
+        ${ui.cisoResultMsg ? `<div class="flag-fb ${ui.cisoResultMsg.includes("7/7") ? "ok" : "err"}">${escapeHtml(ui.cisoResultMsg)}</div>` : ""}
         <div class="ciso-grid">${incidentsHtml}</div>
       </div>`;
   }
 
   const activeAlert = alerts.find((a) => a.id === ui.socSelectedAlertId) ?? alerts[0];
   const activeDec = ui.socDecisions[activeAlert.id];
+  const curVerdict = ui.socDraftVerdict[activeAlert.id] ?? activeDec?.verdict ?? "TP";
+  const curAction = ui.socDraftAction[activeAlert.id] ?? activeDec?.action ?? "block_escalate";
+
   const ipMatch = state.learn_hub.scan_hosts.find(
-    (h) => h.ip === ui.socIpLookup.trim() || h.ip === activeAlert.source_ip
+    (h) => h.ip === (ui.socIpLookup.trim() || activeAlert.source_ip)
   );
   const siemFiltered = alerts.filter((a) => {
     if (!ui.socSiemQuery.trim()) return true;
@@ -240,16 +279,16 @@ function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string 
   return `
     ${modeBar}
     <div class="soc-kpis">
-      <div class="kpi-box"><span>TOTAL ALERT</span><strong>${alerts.length}</strong></div>
-      <div class="kpi-box"><span>DITUTUP</span><strong>${closedCount}/${alerts.length}</strong></div>
+      <div class="kpi-box"><span>${t("TOTAL ALERTS", "TOTAL ALERT")}</span><strong>${alerts.length}</strong></div>
+      <div class="kpi-box"><span>${t("CLOSED", "DITUTUP")}</span><strong>${closedCount}/${alerts.length}</strong></div>
       <div class="kpi-box"><span>TP / FP</span><strong>${tpCount} TP · ${fpCount} FP</strong></div>
-      <div class="kpi-box"><span>AKURASI TRIAGE</span><strong>${acc}%</strong></div>
-      <div class="kpi-box"><span>MTTR SESI</span><strong>~${elapsedMin} mnt</strong></div>
+      <div class="kpi-box"><span>${t("TRIAGE ACCURACY", "AKURASI TRIAGE")}</span><strong>${acc}%</strong></div>
+      <div class="kpi-box"><span>${t("SESSION MTTR", "MTTR SESI")}</span><strong>~${elapsedMin} ${t("min", "mnt")}</strong></div>
     </div>
 
     <div class="soc-grid">
       <div class="soc-queue">
-        <h4>ANTREAN ALERT SOC (KLIK UNTUK INVESTIGASI)</h4>
+        <h4>${t("SOC ALERT QUEUE (CLICK TO INVESTIGATE)", "ANTREAN ALERT SOC (KLIK UNTUK INVESTIGASI)")}</h4>
         ${alerts
           .map((a) => {
             const dec = ui.socDecisions[a.id];
@@ -277,45 +316,45 @@ function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string 
           <div class="siem-code-box"><strong>SIEM Log:</strong><br/><code>${escapeHtml(activeAlert.siem_log)}</code></div>
 
           <div class="soc-steps-box">
-            <strong>Yang Perlu Kamu Lakukan (4 Langkah SOC L1):</strong>
-            1) Cek IP <code>${escapeHtml(activeAlert.source_ip)}</code> di IP Hunter &amp; Asset Inventory ->
-            2) Tentukan True Positive / False Positive ->
-            3) Pilih Aksi &amp; Eskalasi ->
-            4) Tutup semua 5 alert dengan akurasi minimal 80%!
+            <strong>${t("Your 4-Step SOC L1 Workflow:", "Yang Perlu Kamu Lakukan (4 Langkah SOC L1):")}</strong>
+            ${t(
+              `1) Inspect IP <code>${escapeHtml(activeAlert.source_ip)}</code> in IP Hunter &amp; Asset Inventory -> 2) Decide True Positive / False Positive -> 3) Pick Response Action -> 4) Close all 5 alerts with ≥80% accuracy!`,
+              `1) Cek IP <code>${escapeHtml(activeAlert.source_ip)}</code> di IP Hunter &amp; Asset Inventory -> 2) Tentukan True Positive / False Positive -> 3) Pilih Aksi &amp; Eskalasi -> 4) Tutup semua 5 alert dengan akurasi minimal 80%!`
+            )}
           </div>
 
           <div class="soc-triage-form">
             <label>
-              <span>KEPUTUSAN VERDICT</span>
+              <span>${t("VERDICT DECISION", "KEPUTUSAN VERDICT")}</span>
               <select id="soc-verdict">
-                <option value="TP">True Positive (Serangan Nyata!)</option>
-                <option value="FP">False Positive (Aktivitas Aman/Resmi)</option>
+                <option value="TP" ${curVerdict === "TP" ? "selected" : ""}>${t("True Positive (Real Attack!)", "True Positive (Serangan Nyata!)")}</option>
+                <option value="FP" ${curVerdict === "FP" ? "selected" : ""}>${t("False Positive (Benign / Authorized)", "False Positive (Aktivitas Aman/Resmi)")}</option>
               </select>
             </label>
             <label>
-              <span>AKSI RESPONS &amp; ESKALASI</span>
+              <span>${t("RESPONSE & ESCALATION ACTION", "AKSI RESPONS & ESKALASI")}</span>
               <select id="soc-action">
-                <option value="block_escalate">Blokir IP di Firewall &amp; Eskalasi SOC L2</option>
-                <option value="escalate_cirt">Isolasi Endpoint &amp; Eskalasi ke CIRT</option>
-                <option value="close_benign">Tutup Tiket (Aktivitas Sah / Benign)</option>
+                <option value="block_escalate" ${curAction === "block_escalate" ? "selected" : ""}>${t("Block IP at Firewall & Escalate SOC L2", "Blokir IP di Firewall & Eskalasi SOC L2")}</option>
+                <option value="escalate_cirt" ${curAction === "escalate_cirt" ? "selected" : ""}>${t("Isolate Endpoint & Escalate to CIRT", "Isolasi Endpoint & Eskalasi ke CIRT")}</option>
+                <option value="close_benign" ${curAction === "close_benign" ? "selected" : ""}>${t("Close Ticket (Authorized / Benign)", "Tutup Tiket (Aktivitas Sah / Benign)")}</option>
               </select>
             </label>
-            <button type="button" class="btn-primary" id="btn-submit-triage">SIMPAN KEPUTUSAN TRIAGE</button>
+            <button type="button" class="btn-primary" id="btn-submit-triage">${t("SAVE TRIAGE DECISION", "SIMPAN KEPUTUSAN TRIAGE")}</button>
           </div>
           ${activeDec ? `<div class="flag-fb ${activeDec.correct ? "ok" : "err"}">${escapeHtml(activeDec.note)}</div>` : ""}
         </div>
 
         <div class="soc-tools-row">
           <div class="soc-card">
-            <h4>🔎 IP HUNTER (REPUTASI IP)</h4>
-            <div class="ip-hunter-bar">
-              <input type="text" id="soc-ip-input" value="${escapeAttr(ui.socIpLookup || activeAlert.source_ip)}" placeholder="Masukkan IP..." />
-              <button type="button" class="btn-outline" id="btn-ip-hunt">CEK IP</button>
-            </div>
+            <h4>🔎 ${t("IP HUNTER (IP REPUTATION)", "IP HUNTER (REPUTASI IP)")}</h4>
+            <form class="ip-hunter-bar" id="soc-ip-form">
+              <input type="text" id="soc-ip-input" value="${escapeAttr(ui.socIpLookup || activeAlert.source_ip)}" placeholder="${t("Enter IP...", "Masukkan IP...")}" />
+              <button type="submit" class="btn-outline" id="btn-ip-hunt">${t("CHECK IP", "CEK IP")}</button>
+            </form>
             ${
               ipMatch
                 ? `<div class="ip-result"><strong>${escapeHtml(ipMatch.ip)}</strong> (${escapeHtml(ipMatch.org)}) — ${escapeHtml(ipMatch.note)}</div>`
-                : `<div class="ip-result">IP internal atau tidak terindeks publik — cocokkan di Asset Inventory!</div>`
+                : `<div class="ip-result">${t("Internal or unlisted IP — cross-check Asset Inventory!", "IP internal atau tidak terindeks publik — cocokkan di Asset Inventory!")}</div>`
             }
           </div>
 
@@ -331,10 +370,14 @@ function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string 
         </div>
 
         <div class="soc-card">
-          <h4>📊 SIEM LOG EXPLORER (CARI LOG REAL-TIME)</h4>
-          <input type="search" id="soc-siem-search" class="full-input" value="${escapeAttr(ui.socSiemQuery)}" placeholder="Filter log SIEM (cth: 185.220, invoice, backup, CHG-2026)..." />
+          <h4>📊 ${t("SIEM LOG EXPLORER (REAL-TIME FILTER — CLICK ANY LOG)", "SIEM LOG EXPLORER (CARI LOG REAL-TIME — KLIK LOG)")}</h4>
+          <input type="search" id="soc-siem-search" class="full-input" value="${escapeAttr(ui.socSiemQuery)}" placeholder="${t("Filter SIEM logs (e.g. 185.220, invoice, backup, CHG-2026)...", "Filter log SIEM (cth: 185.220, invoice, backup, CHG-2026)...")}" />
           <div class="siem-log-stream">
-            ${siemFiltered.map((a) => `<div>[${escapeHtml(a.timestamp)}] ${escapeHtml(a.siem_log)}</div>`).join("")}
+            ${siemFiltered
+              .map(
+                (a) => `<button type="button" class="siem-log-row ${a.id === activeAlert.id ? "active" : ""}" data-siem-jump="${a.id}">[${escapeHtml(a.timestamp)}] ${escapeHtml(a.siem_log)}</button>`
+              )
+              .join("")}
           </div>
         </div>
       </div>
@@ -364,13 +407,16 @@ function renderHuntingArena(state: UiStateSnapshot, ui: PracticeHubUiState): str
 
       <div class="soc-card">
         <h3>⏱ Interactive 3-Stage Attack Chain <em>Timeline Builder</em></h3>
-        <p class="hw-sub" style="color:var(--ink-secondary);margin-bottom:12px;">Susun rantai serangan dari bukti SIEM di sebelah kiri untuk membuktikan atau membantah hipotesis!</p>
+        <p class="hw-sub" style="color:var(--ink-secondary);margin-bottom:12px;">${t(
+          "Reconstruct the attack chain from the SIEM telemetry on the left to prove or disprove the hypothesis!",
+          "Susun rantai serangan dari bukti SIEM di sebelah kiri untuk membuktikan atau membantah hipotesis!"
+        )}</p>
 
         <div class="timeline-slots">
           <label class="tl-slot">
             <span>STAGE 1 OF 3 · INITIAL ACCESS</span>
             <select id="hunt-s1">
-              <option value="">-- Pilih Bukti Stage 1 --</option>
+              <option value="">-- ${t("Select Stage 1 Evidence", "Pilih Bukti Stage 1")} --</option>
               ${h.stage1_options
                 .map((o) => `<option value="${o.id}" ${ui.huntStage1 === o.id ? "selected" : ""}>${escapeHtml(o.label)} [${escapeHtml(o.mitre)}]</option>`)
                 .join("")}
@@ -380,7 +426,7 @@ function renderHuntingArena(state: UiStateSnapshot, ui: PracticeHubUiState): str
           <label class="tl-slot">
             <span>STAGE 2 OF 3 · PERSISTENCE</span>
             <select id="hunt-s2">
-              <option value="">-- Pilih Bukti Stage 2 --</option>
+              <option value="">-- ${t("Select Stage 2 Evidence", "Pilih Bukti Stage 2")} --</option>
               ${h.stage2_options
                 .map((o) => `<option value="${o.id}" ${ui.huntStage2 === o.id ? "selected" : ""}>${escapeHtml(o.label)} [${escapeHtml(o.mitre)}]</option>`)
                 .join("")}
@@ -390,7 +436,7 @@ function renderHuntingArena(state: UiStateSnapshot, ui: PracticeHubUiState): str
           <label class="tl-slot">
             <span>STAGE 3 OF 3 · EXFILTRATION</span>
             <select id="hunt-s3">
-              <option value="">-- Pilih Bukti Stage 3 --</option>
+              <option value="">-- ${t("Select Stage 3 Evidence", "Pilih Bukti Stage 3")} --</option>
               ${h.stage3_options
                 .map((o) => `<option value="${o.id}" ${ui.huntStage3 === o.id ? "selected" : ""}>${escapeHtml(o.label)} [${escapeHtml(o.mitre)}]</option>`)
                 .join("")}
@@ -399,13 +445,13 @@ function renderHuntingArena(state: UiStateSnapshot, ui: PracticeHubUiState): str
         </div>
 
         <div class="hunt-verdict-row">
-          <span>Apakah hipotesis terbukti?</span>
-          <button type="button" class="btn-outline ${ui.huntVerdict === "proven" ? "active-solid" : ""}" data-hverdict="proven">✓ PROVEN (TERBUKTI)</button>
+          <span>${t("Is the hypothesis proven?", "Apakah hipotesis terbukti?")}</span>
+          <button type="button" class="btn-outline ${ui.huntVerdict === "proven" ? "active-solid" : ""}" data-hverdict="proven">✓ PROVEN</button>
           <button type="button" class="btn-outline ${ui.huntVerdict === "disproven" ? "active-solid" : ""}" data-hverdict="disproven">✕ DISPROVEN</button>
         </div>
 
         <button type="button" class="btn-primary" id="btn-submit-hunt" style="width:100%;margin-top:12px;">
-          📊 KIRIM THREAT HUNT REPORT &amp; HITUNG AKURASI MITRE
+          📊 ${t("SUBMIT THREAT HUNT REPORT & SCORE MITRE", "KIRIM THREAT HUNT REPORT & HITUNG AKURASI MITRE")}
         </button>
 
         ${ui.huntReportMsg ? `<div class="flag-fb ${ui.huntReportMsg.includes("100%") ? "ok" : "err"}">${escapeHtml(ui.huntReportMsg)}</div>` : ""}
@@ -414,35 +460,35 @@ function renderHuntingArena(state: UiStateSnapshot, ui: PracticeHubUiState): str
 }
 
 function renderTabletopArena(state: UiStateSnapshot, ui: PracticeHubUiState): string {
-  const sc = state.practice_hub.tabletops.find((t) => t.id === ui.ttScenarioId) ?? state.practice_hub.tabletops[0];
+  const sc = state.practice_hub.tabletops.find((tt) => tt.id === ui.ttScenarioId) ?? state.practice_hub.tabletops[0];
   const round = sc.rounds[ui.ttRoundIdx];
 
   const scTabs = state.practice_hub.tabletops
     .map(
-      (t) => `<button type="button" class="btn-outline ${t.id === sc.id ? "active-solid" : ""}" data-tt-sc="${t.id}">${escapeHtml(t.title)}</button>`
+      (tt) => `<button type="button" class="btn-outline ${tt.id === sc.id ? "active-solid" : ""}" data-tt-sc="${tt.id}">${escapeHtml(tt.title)}</button>`
     )
     .join("");
 
   const metersHtml = `
     <div class="tt-meters">
-      <div class="tt-meter"><span>🛡 KEAMANAN</span><strong>${ui.ttSecurity}/100</strong><div class="wm-track"><div class="wm-fill" style="width:${Math.max(0, Math.min(100, ui.ttSecurity))}%"></div></div></div>
-      <div class="tt-meter"><span>💼 BISNIS</span><strong>${ui.ttBusiness}/100</strong><div class="wm-track"><div class="wm-fill" style="width:${Math.max(0, Math.min(100, ui.ttBusiness))}%"></div></div></div>
-      <div class="tt-meter"><span>⚖ KEPATUHAN</span><strong>${ui.ttCompliance}/100</strong><div class="wm-track"><div class="wm-fill" style="width:${Math.max(0, Math.min(100, ui.ttCompliance))}%"></div></div></div>
+      <div class="tt-meter"><span>🛡 ${t("SECURITY", "KEAMANAN")}</span><strong>${ui.ttSecurity}/100</strong><div class="wm-track"><div class="wm-fill" style="width:${Math.max(0, Math.min(100, ui.ttSecurity))}%"></div></div></div>
+      <div class="tt-meter"><span>💼 ${t("BUSINESS", "BISNIS")}</span><strong>${ui.ttBusiness}/100</strong><div class="wm-track"><div class="wm-fill" style="width:${Math.max(0, Math.min(100, ui.ttBusiness))}%"></div></div></div>
+      <div class="tt-meter"><span>⚖ ${t("COMPLIANCE", "KEPATUHAN")}</span><strong>${ui.ttCompliance}/100</strong><div class="wm-track"><div class="wm-fill" style="width:${Math.max(0, Math.min(100, ui.ttCompliance))}%"></div></div></div>
     </div>`;
 
   const body = ui.ttFinished || !round
     ? `
       <div class="tt-debrief">
-        <h3>📋 Laporan Debriefing Tabletop Selesai!</h3>
-        <p>Skor Akhir — Keamanan: <strong>${ui.ttSecurity}</strong> · Bisnis: <strong>${ui.ttBusiness}</strong> · Kepatuhan: <strong>${ui.ttCompliance}</strong>.</p>
+        <h3>📋 ${t("Tabletop Debriefing Complete!", "Laporan Debriefing Tabletop Selesai!")}</h3>
+        <p>${t("Final Scores", "Skor Akhir")} — ${t("Security", "Keamanan")}: <strong>${ui.ttSecurity}</strong> · ${t("Business", "Bisnis")}: <strong>${ui.ttBusiness}</strong> · ${t("Compliance", "Kepatuhan")}: <strong>${ui.ttCompliance}</strong>.</p>
         <div class="tt-log">${ui.ttHistory.map((h) => `<p>• ${escapeHtml(h)}</p>`).join("")}</div>
-        <button type="button" class="btn-primary" id="btn-tt-restart">ULANGI SIMULASI TABLETOP</button>
+        <button type="button" class="btn-primary" id="btn-tt-restart">${t("RESTART TABLETOP SIMULATION", "ULANGI SIMULASI TABLETOP")}</button>
       </div>`
     : `
       <div class="tt-round-card">
         <div class="soc-card-head">
-          <span class="sev-pill sev-high">BABAK ${round.round_num}/${sc.rounds.length} · INJECT: ${escapeHtml(round.inject_from)}</span>
-          <span>PERAN: ${escapeHtml(sc.role)}</span>
+          <span class="sev-pill sev-high">${t("ROUND", "BABAK")} ${round.round_num}/${sc.rounds.length} · INJECT: ${escapeHtml(round.inject_from)}</span>
+          <span>${t("ROLE", "PERAN")}: ${escapeHtml(sc.role)}</span>
         </div>
         <p class="tt-situation">${escapeHtml(round.situation)}</p>
         <div class="tt-choices">
@@ -464,7 +510,7 @@ function renderTabletopArena(state: UiStateSnapshot, ui: PracticeHubUiState): st
       ${body}
       ${
         !ui.ttFinished && ui.ttHistory.length > 0
-          ? `<div class="tt-prev-note"><strong>Dampak keputusan sebelumnya:</strong> ${escapeHtml(ui.ttHistory[ui.ttHistory.length - 1])}</div>`
+          ? `<div class="tt-prev-note"><strong>${t("Previous Decision Impact:", "Dampak keputusan sebelumnya:")}</strong> ${escapeHtml(ui.ttHistory[ui.ttHistory.length - 1])}</div>`
           : ""
       }
     </div>`;
@@ -485,10 +531,14 @@ function bindPracticeEvents(
     ui.ctfDiff = (ev.target as HTMLSelectElement).value;
     handlers.onUiChange();
   });
-  container.querySelectorAll<HTMLButtonElement>("[data-ctf-hint]").forEach((btn) => {
+  container.querySelectorAll<HTMLButtonElement>("[data-ctf-hint-id]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      ui.ctfFeedback = `💡 Petunjuk: ${btn.dataset.ctfHint ?? ""}`;
-      handlers.onUiChange();
+      const id = btn.dataset.ctfHintId ?? "";
+      if (id) {
+        sfx.playClick();
+        ui.ctfOpenHints[id] = !ui.ctfOpenHints[id];
+        handlers.onUiChange();
+      }
     });
   });
   container.querySelectorAll<HTMLButtonElement>("[data-ctf-launch]").forEach((btn) => {
@@ -529,7 +579,25 @@ function bindPracticeEvents(
       handlers.onUiChange();
     });
   });
-  container.querySelector("#btn-ip-hunt")?.addEventListener("click", () => {
+  container.querySelectorAll<HTMLButtonElement>("[data-siem-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.siemJump;
+      if (id) {
+        sfx.playClick();
+        ui.socSelectedAlertId = id;
+        ui.socIpLookup = "";
+        handlers.onUiChange();
+      }
+    });
+  });
+  container.querySelector("#soc-verdict")?.addEventListener("change", (ev) => {
+    ui.socDraftVerdict[ui.socSelectedAlertId] = (ev.target as HTMLSelectElement).value;
+  });
+  container.querySelector("#soc-action")?.addEventListener("change", (ev) => {
+    ui.socDraftAction[ui.socSelectedAlertId] = (ev.target as HTMLSelectElement).value;
+  });
+  container.querySelector("#soc-ip-form")?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
     const inp = container.querySelector("#soc-ip-input") as HTMLInputElement;
     ui.socIpLookup = inp.value.trim();
     sfx.playClick();
@@ -544,8 +612,10 @@ function bindPracticeEvents(
     if (!alert) return;
     const verdict = (container.querySelector("#soc-verdict") as HTMLSelectElement).value;
     const action = (container.querySelector("#soc-action") as HTMLSelectElement).value;
+    ui.socDraftVerdict[alert.id] = verdict;
+    ui.socDraftAction[alert.id] = action;
     const correct = verdict === alert.expected_verdict && action === alert.expected_action;
-    let note = `${correct ? "✓ TEPAT!" : "✕ KURANG TEPAT:"} ${alert.explanation}`;
+    const note = `${correct ? t("✓ ACCURATE!", "✓ TEPAT!") : t("✕ NOT QUITE:", "✕ KURANG TEPAT:")} ${alert.explanation}`;
     ui.socDecisions[alert.id] = { verdict, action, correct, note };
     if (correct) sfx.playSnap();
     else sfx.playError();
@@ -576,10 +646,16 @@ function bindPracticeEvents(
     }
     if (right === incidents.length) {
       const fb = handlers.onSubmitFlag("FLAG{CISO_TIM_SIBER_KOMPAK}");
-      ui.cisoResultMsg = `SEMPURNA (7/7)! Seluruh spesialis tim siber tertempatkan tepat! ${fb.message}`;
+      ui.cisoResultMsg = t(
+        `PERFECT (7/7)! Every cyber specialist is assigned to the right incident! ${fb.message}`,
+        `SEMPURNA (7/7)! Seluruh spesialis tim siber tertempatkan tepat! ${fb.message}`
+      );
       sfx.playPowerBoot();
     } else {
-      ui.cisoResultMsg = `Skor saat ini: ${right}/7 benar. Cek ulang peran SOC L1 (triase awal), SOC L2 (malware), CERT (ransomware), GRC (PCI-DSS), Pentester (uji serang), SOC Engineer (SIEM), & CISO (direksi)!`;
+      ui.cisoResultMsg = t(
+        `Current score: ${right}/7 correct. Double-check SOC L1 (triage), SOC L2 (malware), CERT (ransomware), GRC (PCI-DSS), Pentester (pre-release test), SOC Engineer (SIEM), & CISO (boardroom)!`,
+        `Skor saat ini: ${right}/7 benar. Cek ulang peran SOC L1 (triase awal), SOC L2 (malware), CERT (ransomware), GRC (PCI-DSS), Pentester (uji serang), SOC Engineer (SIEM), & CISO (direksi)!`
+      );
       sfx.playError();
     }
     handlers.onUiChange();
@@ -610,10 +686,16 @@ function bindPracticeEvents(
     if ((ui.huntVerdict === "proven") === h.hypothesis_proven) score += 25;
     if (score === 100) {
       const fb = handlers.onSubmitFlag(h.flag);
-      ui.huntReportMsg = `AKURASI MITRE ATT&CK 100%! Attack Chain (T1566 -> T1053.003 -> T1048) & Hipotesis TERBUKTI! ${fb.message}`;
+      ui.huntReportMsg = t(
+        `MITRE ATT&CK ACCURACY 100%! Attack Chain (T1566 -> T1053.003 -> T1048) & Hypothesis PROVEN! ${fb.message}`,
+        `AKURASI MITRE ATT&CK 100%! Attack Chain (T1566 -> T1053.003 -> T1048) & Hipotesis TERBUKTI! ${fb.message}`
+      );
       sfx.playPowerBoot();
     } else {
-      ui.huntReportMsg = `Akurasi MITRE saat ini: ${score}%. Teliti ulang log SIEM: cari lampiran phishing (Stage 1), cron tersembunyi (Stage 2), dan DNS exfil 185.220.101.44 (Stage 3)!`;
+      ui.huntReportMsg = t(
+        `Current MITRE accuracy: ${score}%. Re-check SIEM logs: phishing attachment (Stage 1), hidden cron job (Stage 2), and exfil to 185.220.101.44 (Stage 3)!`,
+        `Akurasi MITRE saat ini: ${score}%. Teliti ulang log SIEM: cari lampiran phishing (Stage 1), cron tersembunyi (Stage 2), dan DNS exfil 185.220.101.44 (Stage 3)!`
+      );
       sfx.playError();
     }
     handlers.onUiChange();
@@ -643,14 +725,14 @@ function bindPracticeEvents(
   });
   container.querySelectorAll<HTMLButtonElement>("[data-tt-choice]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const sc = state.practice_hub.tabletops.find((t) => t.id === ui.ttScenarioId);
+      const sc = state.practice_hub.tabletops.find((tt) => tt.id === ui.ttScenarioId);
       const round = sc?.rounds[ui.ttRoundIdx];
       const choice = round?.choices.find((c) => c.id === btn.dataset.ttChoice);
       if (!sc || !round || !choice) return;
       ui.ttSecurity = Math.max(0, Math.min(100, ui.ttSecurity + choice.security_delta));
       ui.ttBusiness = Math.max(0, Math.min(100, ui.ttBusiness + choice.business_delta));
       ui.ttCompliance = Math.max(0, Math.min(100, ui.ttCompliance + choice.compliance_delta));
-      ui.ttHistory.push(`Babak ${round.round_num}: ${choice.outcome}`);
+      ui.ttHistory.push(`${t("Round", "Babak")} ${round.round_num}: ${choice.outcome}`);
       sfx.playSnap();
       ui.ttRoundIdx += 1;
       if (ui.ttRoundIdx >= sc.rounds.length) {

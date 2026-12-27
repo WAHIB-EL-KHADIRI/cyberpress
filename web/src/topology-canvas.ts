@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { NetworkSnapshot, PacketEvent, TopologyNode } from "./types";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -14,9 +15,18 @@ export class TopologyVisualizer {
   private nodes: TopologyNode[] = [];
   private snapshot: NetworkSnapshot | null = null;
   private draggingId: string | null = null;
+  private dragStartX = 0;
+  private dragStartY = 0;
+  private dragMoved = false;
+  private onNodeClick?: (node: TopologyNode) => void;
 
-  constructor(container: HTMLElement, logList: HTMLElement) {
+  constructor(
+    container: HTMLElement,
+    logList: HTMLElement,
+    onNodeClick?: (node: TopologyNode) => void
+  ) {
     this.logList = logList;
+    this.onNodeClick = onNodeClick;
     this.svg = document.createElementNS(SVG_NS, "svg");
     this.svg.setAttribute("viewBox", "0 0 560 250");
     this.svg.classList.add("topology-svg");
@@ -25,7 +35,14 @@ export class TopologyVisualizer {
 
     this.svg.addEventListener("pointermove", (ev) => this.onPointerMove(ev));
     window.addEventListener("pointerup", () => {
+      if (this.draggingId && !this.dragMoved) {
+        const clicked = this.nodes.find((n) => n.id === this.draggingId);
+        if (clicked && this.onNodeClick) {
+          this.onNodeClick(clicked);
+        }
+      }
       this.draggingId = null;
+      this.dragMoved = false;
     });
   }
 
@@ -83,9 +100,19 @@ export class TopologyVisualizer {
       banner.setAttribute("fill", "#ffbf00");
       banner.setAttribute("font-size", "9.5");
       banner.setAttribute("font-family", "IBM Plex Mono, monospace");
-      banner.textContent = `CUSTOM LAB AKTIF: ${this.snapshot.custom_lab_title}`;
+      banner.textContent = `${t("ACTIVE CUSTOM LAB:", "CUSTOM LAB AKTIF:")} ${this.snapshot.custom_lab_title}`;
       this.svg.appendChild(banner);
     }
+
+    const hint = document.createElementNS(SVG_NS, "text");
+    hint.setAttribute("x", "548");
+    hint.setAttribute("y", "240");
+    hint.setAttribute("text-anchor", "end");
+    hint.setAttribute("fill", "rgba(244, 242, 230, 0.42)");
+    hint.setAttribute("font-size", "8.5");
+    hint.setAttribute("font-family", "IBM Plex Mono, monospace");
+    hint.textContent = t("Click any node to probe · Drag to reposition", "Klik node untuk uji · Geser untuk atur posisi");
+    this.svg.appendChild(hint);
 
     const nodeMap = new Map(this.nodes.map((n) => [n.id, n]));
 
@@ -121,7 +148,7 @@ export class TopologyVisualizer {
       const g = document.createElementNS(SVG_NS, "g");
       g.classList.add("topo-node");
       g.setAttribute("transform", `translate(${node.x}, ${node.y})`);
-      g.style.cursor = "grab";
+      g.style.cursor = "pointer";
 
       const isFw = node.role === "firewall";
       const strokeColor = isFw
@@ -165,6 +192,9 @@ export class TopologyVisualizer {
       g.addEventListener("pointerdown", (ev) => {
         ev.preventDefault();
         this.draggingId = node.id;
+        this.dragStartX = ev.clientX;
+        this.dragStartY = ev.clientY;
+        this.dragMoved = false;
       });
 
       this.svg.appendChild(g);
@@ -239,10 +269,10 @@ export class TopologyVisualizer {
     item.className = `packet-log-item status-${pkt.status}`;
     const tag =
       pkt.status === "allowed"
-        ? "LOLOS"
+        ? t("ALLOW", "LOLOS")
         : pkt.status === "blocked"
-          ? "BLOKIR"
-          : "LOG IDS";
+          ? t("BLOCK", "BLOKIR")
+          : t("IDS LOG", "LOG IDS");
     item.innerHTML = `<span class="pkt-pill">${tag}</span> <strong>${pkt.protocol}:${pkt.port}</strong> — ${escapeHtml(pkt.detail)}`;
     this.logList.prepend(item);
     while (this.logList.children.length > 8) {
@@ -252,6 +282,10 @@ export class TopologyVisualizer {
 
   private onPointerMove(ev: PointerEvent): void {
     if (!this.draggingId) return;
+    if (Math.hypot(ev.clientX - this.dragStartX, ev.clientY - this.dragStartY) > 5) {
+      this.dragMoved = true;
+    }
+    if (!this.dragMoved) return;
     const rect = this.svg.getBoundingClientRect();
     const scaleX = 560 / rect.width;
     const scaleY = 250 / rect.height;

@@ -1,12 +1,13 @@
+import { getLang, t } from "./i18n";
 import type { LearningModule, ProgressSnapshot } from "./types";
 
 export function getRankTitle(xp: number): string {
-  if (xp >= 2400) return "Grandmaster SiberPress";
+  if (xp >= 2400) return t("SiberPress Grandmaster", "Grandmaster SiberPress");
   if (xp >= 1600) return "Cyber Defender";
-  if (xp >= 1000) return "Arsitek Rust & WASM";
-  if (xp >= 500) return "Teknisi Jaringan & Linux";
-  if (xp >= 150) return "Penjelajah Lab";
-  return "Pemula (Start Here)";
+  if (xp >= 1000) return t("Rust & WASM Architect", "Arsitek Rust & WASM");
+  if (xp >= 500) return t("Network & Linux Technician", "Teknisi Jaringan & Linux");
+  if (xp >= 150) return t("Lab Explorer", "Penjelajah Lab");
+  return t("Beginner (Start Here)", "Pemula (Start Here)");
 }
 
 export function renderSkillTreeModal(
@@ -27,8 +28,8 @@ export function renderSkillTreeModal(
 
   const tiers = [1, 2, 3, 4, 5, 6];
   const tierBlocks = tiers
-    .map((t) => {
-      const tierMods = modules.filter((m) => m.tier_num === t);
+    .map((tNum) => {
+      const tierMods = modules.filter((m) => m.tier_num === tNum);
       if (tierMods.length === 0) return "";
       const tierName = tierMods[0].tier;
       const cards = tierMods
@@ -44,11 +45,11 @@ export function renderSkillTreeModal(
               data-jump-mod="${m.id}"
             >
               <div class="st-card-top">
-                <span class="st-mod-num">MODUL ${m.number}</span>
-                <span class="st-status">${isDone ? "✓ SELESAI" : `${flagsDone}/${m.flags.length} FLAG`}</span>
+                <span class="st-mod-num">${t("MODULE", "MODUL")} ${m.number}</span>
+                <span class="st-status">${isDone ? t("✓ DONE", "✓ SELESAI") : `${flagsDone}/${m.flags.length} FLAG`}</span>
               </div>
               <strong>${escapeHtml(m.title)}</strong>
-              <small>${quizzesDone}/${m.quizzes.length} kuis · ${escapeHtml(m.mode_tags.join(" · "))}</small>
+              <small>${quizzesDone}/${m.quizzes.length} ${t("quizzes", "kuis")} · ${escapeHtml(m.mode_tags.join(" · "))}</small>
             </button>`;
         })
         .join("");
@@ -61,23 +62,24 @@ export function renderSkillTreeModal(
     })
     .join("");
 
+  const lang = getLang();
   const overlay = document.createElement("div");
   overlay.className = "st-overlay";
   overlay.innerHTML = `
-    <div class="st-modal" role="dialog" aria-label="Peta Kurikulum 21 Modul SiberPress">
+    <div class="st-modal" role="dialog" aria-label="${t("SiberPress 21-Module Curriculum Map", "Peta Kurikulum 21 Modul SiberPress")}">
       <div class="st-header">
         <div>
-          <span class="tier-kicker">KURIKULUM LENGKAP · 0 LIMIT · MODUL 0 — MODUL 20</span>
-          <h2>Peta Belajar &amp; <em>Skill Tree</em></h2>
+          <span class="tier-kicker">${t("FULL CURRICULUM · 0 LIMITS · MODULE 0 — MODULE 20", "KURIKULUM LENGKAP · 0 LIMIT · MODUL 0 — MODUL 20")}</span>
+          <h2>${lang === "en" ? "Learning Map &amp; <em>Skill Tree</em>" : "Peta Belajar &amp; <em>Skill Tree</em>"}</h2>
         </div>
-        <button type="button" class="btn-outline" id="st-close">TUTUP ✕</button>
+        <button type="button" class="btn-outline" id="st-close">${t("CLOSE ✕", "TUTUP ✕")}</button>
       </div>
 
       <div class="st-summary">
-        <div class="st-stat"><span>PERINGKAT</span><strong>${escapeHtml(getRankTitle(progress.xp))}</strong></div>
-        <div class="st-stat"><span>MODUL TUNTAS</span><strong>${completedModules} / ${modules.length}</strong></div>
-        <div class="st-stat"><span>FLAG TERBUKA</span><strong>${solvedFlags.size} / ${totalFlags}</strong></div>
-        <div class="st-stat"><span>KUIS BENAR</span><strong>${solvedQuizzes.size} / ${totalQuizzes}</strong></div>
+        <div class="st-stat"><span>${t("RANK", "PERINGKAT")}</span><strong>${escapeHtml(getRankTitle(progress.xp))}</strong></div>
+        <div class="st-stat"><span>${t("COMPLETED MODULES", "MODUL TUNTAS")}</span><strong>${completedModules} / ${modules.length}</strong></div>
+        <div class="st-stat"><span>${t("FLAGS UNLOCKED", "FLAG TERBUKA")}</span><strong>${solvedFlags.size} / ${totalFlags}</strong></div>
+        <div class="st-stat"><span>${t("QUIZZES SOLVED", "KUIS BENAR")}</span><strong>${solvedQuizzes.size} / ${totalQuizzes}</strong></div>
       </div>
 
       <div class="st-progress-track">

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { sfx } from "./sfx";
 import type { EchoReply } from "./types";
 import type { ViewSiteKind } from "./view-sites";
@@ -48,7 +49,7 @@ export function renderEchoTutor(
     dockSlot.innerHTML = "";
     dockSlot.classList.add("hidden");
     floatSlot.innerHTML = `
-      <button type="button" class="echo-fab" id="echo-open-fab" title="Buka Echo AI Mentor (Offline Rust WASM)">
+      <button type="button" class="echo-fab" id="echo-open-fab" title="${t("Open Echo AI Mentor (Offline Rust WASM)", "Buka Echo AI Mentor (Offline Rust WASM)")}">
         <span class="echo-mascot">👾</span>
         <span>Echo Mentor</span>
       </button>`;
@@ -76,37 +77,42 @@ export function renderEchoTutor(
 }
 
 function buildEchoPanelHtml(ui: EchoUiState): string {
+  const qStuck = t("I'm stuck!", "Saya mentok!");
+  const qTrack = t("Am I on the right track?", "Apakah langkah saya sudah benar?");
+  const qExplain = t("Explain this module's core concept", "Jelaskan konsep modul ini");
+  const qReview = t("Review my performance in this module", "Review performa modul ini");
+
   const turnsHtml =
     ui.history.length === 0
       ? `
         <div class="echo-welcome">
           <div class="echo-bot-badge">👾 Echo · Offline Rust WASM</div>
-          <p>Halo bro! Ada yang bisa aku bantu di modul ini?</p>
+          <p>${t("Hey! How can I help you in this module?", "Halo bro! Ada yang bisa aku bantu di modul ini?")}</p>
           <div class="echo-quick-pills">
-            <button type="button" class="echo-pill" data-echo-q="Saya mentok!">Saya mentok!</button>
-            <button type="button" class="echo-pill" data-echo-q="Apakah langkah saya sudah benar?">Apakah langkahku benar?</button>
-            <button type="button" class="echo-pill" data-echo-q="Jelaskan konsep modul ini">Jelaskan konsep</button>
-            <button type="button" class="echo-pill" data-echo-q="Review performa modul ini">Review performa</button>
+            <button type="button" class="echo-pill" data-echo-q="${escapeAttr(qStuck)}">${escapeHtml(qStuck)}</button>
+            <button type="button" class="echo-pill" data-echo-q="${escapeAttr(qTrack)}">${t("Am I on track?", "Apakah langkahku benar?")}</button>
+            <button type="button" class="echo-pill" data-echo-q="${escapeAttr(qExplain)}">${t("Explain concept", "Jelaskan konsep")}</button>
+            <button type="button" class="echo-pill" data-echo-q="${escapeAttr(qReview)}">${t("Review progress", "Review performa")}</button>
           </div>
         </div>`
       : ui.history
           .map(
-            (t) => `
+            (turn) => `
             <div class="echo-turn">
-              <div class="echo-msg user">${escapeHtml(t.prompt)}</div>
+              <div class="echo-msg user">${escapeHtml(turn.prompt)}</div>
               <div class="echo-msg bot">
-                <div class="echo-bot-badge">👾 ${escapeHtml(t.reply.persona_name)}</div>
-                <p>${escapeHtml(t.reply.message)}</p>
-                <div class="echo-tip">💡 ${escapeHtml(t.reply.checklist_tip)}</div>
+                <div class="echo-bot-badge">👾 ${escapeHtml(turn.reply.persona_name)}</div>
+                <p>${escapeHtml(turn.reply.message)}</p>
+                <div class="echo-tip">💡 ${escapeHtml(turn.reply.checklist_tip)}</div>
                 <div class="echo-actions">
                   ${
-                    t.reply.suggested_site
-                      ? `<button type="button" class="echo-act-btn" data-echo-site="${escapeAttr(t.reply.suggested_site)}">🌐 Buka View Site</button>`
+                    turn.reply.suggested_site
+                      ? `<button type="button" class="echo-act-btn" data-echo-site="${escapeAttr(turn.reply.suggested_site)}">🌐 ${t("Open View Site", "Buka View Site")}</button>`
                       : ""
                   }
                   ${
-                    t.reply.suggested_cmd
-                      ? `<button type="button" class="echo-act-btn" data-echo-cmd="${escapeAttr(t.reply.suggested_cmd)}">▶ ${escapeHtml(t.reply.suggested_cmd)}</button>`
+                    turn.reply.suggested_cmd
+                      ? `<button type="button" class="echo-act-btn" data-echo-cmd="${escapeAttr(turn.reply.suggested_cmd)}">▶ ${escapeHtml(turn.reply.suggested_cmd)}</button>`
                       : ""
                   }
                 </div>
@@ -121,19 +127,19 @@ function buildEchoPanelHtml(ui: EchoUiState): string {
         <div class="echo-title-row">
           <span class="echo-mascot">👾</span>
           <div>
-            <strong>Echo <span class="echo-beta">v4.0</span></strong>
-            <small>Mentor Kontekstual Offline</small>
+            <strong>Echo <span class="echo-beta">v4.1</span></strong>
+            <small>${t("Offline Contextual Mentor", "Mentor Kontekstual Offline")}</small>
           </div>
         </div>
         <div class="echo-ctrl-btns">
-          <button type="button" class="echo-icon-btn" id="echo-restart" title="Mulai ulang chat">↻</button>
-          <button type="button" class="echo-icon-btn" id="echo-dock-toggle" title="${ui.mode === "docked" ? "Mode Melayang" : "Dock Kolom Kiri"}">${ui.mode === "docked" ? "◫" : "◧"}</button>
-          <button type="button" class="echo-icon-btn" id="echo-minimize" title="Tutup">✕</button>
+          <button type="button" class="echo-icon-btn" id="echo-restart" title="${t("Restart chat", "Mulai ulang chat")}">↻</button>
+          <button type="button" class="echo-icon-btn" id="echo-dock-toggle" title="${ui.mode === "docked" ? t("Float Mode", "Mode Melayang") : t("Dock Left Column", "Dock Kolom Kiri")}">${ui.mode === "docked" ? "◫" : "◧"}</button>
+          <button type="button" class="echo-icon-btn" id="echo-minimize" title="${t("Minimize", "Tutup")}">✕</button>
         </div>
       </div>
 
       <div class="echo-persona-bar">
-        <button type="button" class="echo-ptab ${ui.persona === "santai" ? "active" : ""}" data-epersona="santai">Mentor Santai</button>
+        <button type="button" class="echo-ptab ${ui.persona === "santai" ? "active" : ""}" data-epersona="santai">${t("Friendly", "Mentor Santai")}</button>
         <button type="button" class="echo-ptab ${ui.persona === "soc" ? "active" : ""}" data-epersona="soc">Senior SOC</button>
         <button type="button" class="echo-ptab ${ui.persona === "rust" ? "active" : ""}" data-epersona="rust">Rust Architect</button>
       </div>
@@ -143,8 +149,8 @@ function buildEchoPanelHtml(ui: EchoUiState): string {
         ${
           ui.history.length > 0
             ? `<div class="echo-quick-pills compact">
-                 <button type="button" class="echo-pill" data-echo-q="Saya mentok!">Saya mentok!</button>
-                 <button type="button" class="echo-pill" data-echo-q="Apakah langkah saya sudah benar?">Cek langkahku</button>
+                 <button type="button" class="echo-pill" data-echo-q="${escapeAttr(qStuck)}">${escapeHtml(qStuck)}</button>
+                 <button type="button" class="echo-pill" data-echo-q="${escapeAttr(qTrack)}">${t("Check my step", "Cek langkahku")}</button>
                </div>`
             : ""
         }
@@ -153,14 +159,14 @@ function buildEchoPanelHtml(ui: EchoUiState): string {
       ${
         ui.showDisclaimer
           ? `<div class="echo-disclaimer">
-               <span>Echo tidak membocorkan jawaban/flag — membimbing langkah demi langkah.</span>
+               <span>${t("Echo never spoils flags directly — it guides you step by step.", "Echo tidak membocorkan jawaban/flag — membimbing langkah demi langkah.")}</span>
                <button type="button" id="echo-close-disc">×</button>
              </div>`
           : ""
       }
 
       <form class="echo-form" id="echo-form">
-        <input type="text" id="echo-input" value="${escapeAttr(ui.draft)}" placeholder="Tanya Echo tentang modul ini..." autocomplete="off" />
+        <input type="text" id="echo-input" value="${escapeAttr(ui.draft)}" placeholder="${t("Ask Echo about this module...", "Tanya Echo tentang modul ini...")}" autocomplete="off" />
         <button type="submit" class="echo-send">▶</button>
       </form>
     </div>

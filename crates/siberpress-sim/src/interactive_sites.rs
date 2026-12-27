@@ -1121,25 +1121,69 @@ pub fn echo_tutor_reply(
     last_cmd: &str,
     last_out: &str,
 ) -> EchoReply {
-    let mod_opt = modules.iter().find(|m| m.id == module_id);
-    let mod_title = mod_opt
-        .map(|m| format!("Modul {}: {}", m.number, m.title))
-        .unwrap_or_else(|| "Ruang Belajar SiberPress".into());
-    let mod_num = mod_opt.map(|m| m.number).unwrap_or(1);
+    echo_tutor_reply_lang(
+        modules,
+        solved_flags,
+        module_id,
+        persona,
+        user_prompt,
+        last_cmd,
+        last_out,
+        false,
+    )
+}
 
-    let (persona_name, tone_prefix) = match persona {
-        "soc" => (
-            "Echo · Senior SOC Analyst",
-            "Laporan SOC diterima. Fokus ke bukti & log dulu:",
-        ),
-        "rust" => (
-            "Echo · Rust Systems Architect",
-            "Mari kita bedah secara terstruktur & memory-safe:",
-        ),
-        _ => (
-            "Echo · Mentor Santai",
-            "Santai bro, pelan-pelan kita bedah bareng ya!",
-        ),
+#[allow(clippy::too_many_arguments)]
+pub fn echo_tutor_reply_lang(
+    modules: &[LearningModule],
+    solved_flags: &BTreeSet<String>,
+    module_id: &str,
+    persona: &str,
+    user_prompt: &str,
+    last_cmd: &str,
+    last_out: &str,
+    is_en: bool,
+) -> EchoReply {
+    let mod_opt = modules.iter().find(|m| m.id == module_id);
+    let mod_num = mod_opt.map(|m| m.number).unwrap_or(1);
+    let mod_title = if is_en {
+        format!("Module {mod_num}")
+    } else {
+        mod_opt
+            .map(|m| format!("Modul {}: {}", m.number, m.title))
+            .unwrap_or_else(|| "Ruang Belajar SiberPress".into())
+    };
+
+    let (persona_name, tone_prefix) = if is_en {
+        match persona {
+            "soc" => (
+                "Echo · Senior SOC Analyst",
+                "SOC briefing received. Follow the logs and evidence first:",
+            ),
+            "rust" => (
+                "Echo · Rust Systems Architect",
+                "Let's break this down cleanly with memory-safe thinking:",
+            ),
+            _ => (
+                "Echo · Friendly Mentor",
+                "Take it easy — let's walk through this step by step!",
+            ),
+        }
+    } else {
+        match persona {
+            "soc" => (
+                "Echo · Senior SOC Analyst",
+                "Laporan SOC diterima. Fokus ke bukti & log dulu:",
+            ),
+            "rust" => (
+                "Echo · Rust Systems Architect",
+                "Mari kita bedah secara terstruktur & memory-safe:",
+            ),
+            _ => (
+                "Echo · Mentor Santai",
+                "Santai bro, pelan-pelan kita bedah bareng ya!",
+            ),
+        }
     };
 
     let suggested_site = match mod_num {
@@ -1159,7 +1203,9 @@ pub fn echo_tutor_reply(
         .map(|m| m.flags.iter().all(|f| solved_flags.contains(&f.id)))
         .unwrap_or(false);
 
-    if q.contains("review") || all_done && (q.contains("track") || q.contains("benar")) {
+    if q.contains("review")
+        || (all_done && (q.contains("track") || q.contains("benar") || q.contains("right")))
+    {
         let solved_in_mod = mod_opt
             .map(|m| {
                 m.flags
@@ -1172,16 +1218,33 @@ pub fn echo_tutor_reply(
         return EchoReply {
             persona_name: persona_name.into(),
             mood: "review".into(),
-            message: format!(
-                "{tone_prefix} Review Performa untuk {mod_title}: kamu sudah menyelesaikan {solved_in_mod}/{total_in_mod} misi flag! Perintah terakhir yang tercatat: `{}`.",
-                if last_cmd.is_empty() {
-                    "(belum ada perintah)"
-                } else {
-                    last_cmd
-                }
-            ),
+            message: if is_en {
+                format!(
+                    "{tone_prefix} Performance review for {mod_title}: you have completed {solved_in_mod}/{total_in_mod} flag mission(s). Last recorded command: `{}`.",
+                    if last_cmd.is_empty() {
+                        "(none yet)"
+                    } else {
+                        last_cmd
+                    }
+                )
+            } else {
+                format!(
+                    "{tone_prefix} Review Performa untuk {mod_title}: kamu sudah menyelesaikan {solved_in_mod}/{total_in_mod} misi flag! Perintah terakhir yang tercatat: `{}`.",
+                    if last_cmd.is_empty() {
+                        "(belum ada perintah)"
+                    } else {
+                        last_cmd
+                    }
+                )
+            },
             checklist_tip: if all_done {
-                "Modul ini sudah TUNTAS 100%! Coba kuis kilat Topic Rewind Recap atau lanjut ke modul berikutnya!".into()
+                if is_en {
+                    "This module is 100% COMPLETE! Try a 5-minute Topic Rewind Recap or jump to the next module!".into()
+                } else {
+                    "Modul ini sudah TUNTAS 100%! Coba kuis kilat Topic Rewind Recap atau lanjut ke modul berikutnya!".into()
+                }
+            } else if is_en {
+                "Fastest path: launch the View Site on the right pane, complete the underscore questions in Task 2, then verify your Flag in Task 4.".into()
             } else {
                 "Langkah paling cepat: buka View Site di panel kanan, jawab soal underscore di Task 2, lalu verifikasi Flag di Task 4.".into()
             },
@@ -1190,32 +1253,73 @@ pub fn echo_tutor_reply(
         };
     }
 
-    if q.contains("mentok") || q.contains("stuck") || q.contains("bingung") {
-        let first_hint = mod_opt
-            .and_then(|m| m.hints.first())
-            .map(|s| s.as_str())
-            .unwrap_or("Mulai dari membuka Task 2 dan menjalankan perintah eksperimen pertama.");
+    if q.contains("mentok") || q.contains("stuck") || q.contains("bingung") || q.contains("help") {
+        let first_hint = if is_en {
+            match suggested_cmd.as_deref() {
+                Some(cmd) => format!(
+                    "Start in Task 2 and run `{cmd}` (or launch the matching interactive View Site on the right pane) to observe the live output!"
+                ),
+                None => "Start in Task 2 and test the first experiment command or View Site on the right pane!".into(),
+            }
+        } else {
+            mod_opt
+                .and_then(|m| m.hints.first())
+                .cloned()
+                .unwrap_or_else(|| {
+                    "Mulai dari membuka Task 2 dan menjalankan perintah eksperimen pertama.".into()
+                })
+        };
         return EchoReply {
             persona_name: persona_name.into(),
             mood: "guide".into(),
-            message: format!(
-                "{tone_prefix} Wajar banget mentok di {mod_title}! Ingat aku tidak akan membocorkan flag langsung, tapi ini arah tercepatnya: {first_hint}"
-            ),
-            checklist_tip: "1) Cek apakah ada tombol View Site hijau di Task 2 -> 2) Bandingkan output terminalmu dengan format underscore soal!".into(),
+            message: if is_en {
+                format!(
+                    "{tone_prefix} Getting stuck in {mod_title} is completely normal! I won't spoil the flag directly, so here is your next best move: {first_hint}"
+                )
+            } else {
+                format!(
+                    "{tone_prefix} Wajar banget mentok di {mod_title}! Ingat aku tidak akan membocorkan flag langsung, tapi ini arah tercepatnya: {first_hint}"
+                )
+            },
+            checklist_tip: if is_en {
+                "1) Check if Task 2 has a green View Site button -> 2) Compare your terminal output against the underscore format mask!".into()
+            } else {
+                "1) Cek apakah ada tombol View Site hijau di Task 2 -> 2) Bandingkan output terminalmu dengan format underscore soal!".into()
+            },
             suggested_site,
             suggested_cmd,
         };
     }
 
-    if q.contains("track") || q.contains("benar") || q.contains("last") || q.contains("perintah") {
+    if q.contains("track")
+        || q.contains("benar")
+        || q.contains("right")
+        || q.contains("last")
+        || q.contains("perintah")
+        || q.contains("step")
+    {
         let diag = if last_cmd.is_empty() {
-            "Kamu belum mengetik perintah di terminal pada sesi ini. Klik salah satu chip eksperimen di Task 2 atau buka View Site di panel kanan!".to_string()
+            if is_en {
+                "You haven't run a terminal command in this session yet. Click one of the experiment chips in Task 2 or open a View Site on the right pane!".to_string()
+            } else {
+                "Kamu belum mengetik perintah di terminal pada sesi ini. Klik salah satu chip eksperimen di Task 2 atau buka View Site di panel kanan!".to_string()
+            }
         } else if last_out.to_lowercase().contains("denied")
             || last_out.to_lowercase().contains("blocked")
             || last_out.to_lowercase().contains("403")
         {
+            if is_en {
+                format!(
+                    "Your last command `{last_cmd}` was blocked/403 — that is NOT a wasted error! It proves the defense layer is active. Inspect firewall rules, permissions, or Cookies/Headers in View Site."
+                )
+            } else {
+                format!(
+                    "Perintah terakhir `{last_cmd}` diblokir/403 — itu BUKAN error sia-sia! Justru bukti sistem pertahanan aktif. Cek aturan firewall, izin akses, atau Cookie/Header di View Site."
+                )
+            }
+        } else if is_en {
             format!(
-                "Perintah terakhir `{last_cmd}` diblokir/403 — itu BUKAN error sia-sia! Justru bukti sistem pertahanan aktif. Cek aturan firewall, izin akses, atau Cookie/Header di View Site."
+                "You're on the right track! `{last_cmd}` returned valid output. Inspect the banners, numbers, or key fields to answer Task 2 & Task 4."
             )
         } else {
             format!(
@@ -1226,7 +1330,11 @@ pub fn echo_tutor_reply(
             persona_name: persona_name.into(),
             mood: "check".into(),
             message: format!("{tone_prefix} {diag}"),
-            checklist_tip: "Kalau butuh melihat struktur jawaban, perhatikan jumlah garis bawah (underscore) pada kotak soal!".into(),
+            checklist_tip: if is_en {
+                "Need a hint on the answer structure? Count the underscores shown inside the question box!".into()
+            } else {
+                "Kalau butuh melihat struktur jawaban, perhatikan jumlah garis bawah (underscore) pada kotak soal!".into()
+            },
             suggested_site,
             suggested_cmd,
         };
@@ -1235,10 +1343,20 @@ pub fn echo_tutor_reply(
     EchoReply {
         persona_name: persona_name.into(),
         mood: "explain".into(),
-        message: format!(
-            "{tone_prefix} Untuk {mod_title}, fokus pahami konsep intinya lewat analogi + Tabel Perbandingan di Task 1, lalu langsung praktik di panel kanan (Terminal / View Site / Lab 3D). Jangan takut melihat error nyata!"
-        ),
-        checklist_tip: "Klik tombol 'Saya mentok!' untuk petunjuk langkah pertama, atau 'Apakah langkahku benar?' untuk memeriksa perintah terakhirmu.".into(),
+        message: if is_en {
+            format!(
+                "{tone_prefix} For {mod_title}, start with the analogy and comparison table in Task 1, then experiment directly in the right pane (Terminal / View Site / 3D Lab). Real errors are your fastest teacher!"
+            )
+        } else {
+            format!(
+                "{tone_prefix} Untuk {mod_title}, fokus pahami konsep intinya lewat analogi + Tabel Perbandingan di Task 1, lalu langsung praktik di panel kanan (Terminal / View Site / Lab 3D). Jangan takut melihat error nyata!"
+            )
+        },
+        checklist_tip: if is_en {
+            "Click \"I'm stuck!\" for a non-spoiler nudge, or \"Am I on track?\" to review your last terminal command.".into()
+        } else {
+            "Klik tombol 'Saya mentok!' untuk petunjuk langkah pertama, atau 'Apakah langkahku benar?' untuk memeriksa perintah terakhirmu.".into()
+        },
         suggested_site,
         suggested_cmd,
     }

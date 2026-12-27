@@ -1,3 +1,4 @@
+import { getLang, preserveFocusAfter, t } from "./i18n";
 import { sfx } from "./sfx";
 import { getRankTitle } from "./skill-tree";
 import type { LearningModule, SimpleFeedback, UiStateSnapshot } from "./types";
@@ -57,6 +58,20 @@ export function renderDashboardView(
   handlers: DashboardHandlers,
   onUiChange: () => void
 ): void {
+  preserveFocusAfter(container, () => {
+    renderDashboardInner(container, state, activeModuleId, ui, handlers, onUiChange);
+  });
+}
+
+function renderDashboardInner(
+  container: HTMLElement,
+  state: UiStateSnapshot,
+  activeModuleId: string,
+  ui: DashboardUiState,
+  handlers: DashboardHandlers,
+  onUiChange: () => void
+): void {
+  const lang = getLang();
   const solvedFlags = new Set(state.progress.solved_flags);
   const solvedQuizzes = new Set(state.progress.solved_quizzes);
   const bookmarks = new Set(state.progress.bookmarked_modules);
@@ -92,8 +107,11 @@ export function renderDashboardView(
     mainContentHtml =
       savedMods.length === 0
         ? `<div class="dash-empty">
-             <h4>Belum ada modul yang disimpan</h4>
-             <p>Klik ikon bintang (☆) di modul mana pun pada <strong>Katalog 6-Filter</strong> atau di dalam <strong>Ruang Belajar</strong> untuk menyimpan modul favoritmu.</p>
+             <h4>${t("No saved modules yet", "Belum ada modul yang disimpan")}</h4>
+             <p>${t(
+               "Click the star icon (☆) on any module in the <strong>6-Filter Catalog</strong> or inside the <strong>Learn Room</strong> to bookmark your favorites.",
+               "Klik ikon bintang (☆) di modul mana pun pada <strong>Katalog 6-Filter</strong> atau di dalam <strong>Ruang Belajar</strong> untuk menyimpan modul favoritmu."
+             )}</p>
            </div>`
         : `<div class="classic-grid">${savedMods
             .map((m) => renderModuleCard(m, solvedFlags, solvedQuizzes, bookmarks))
@@ -113,7 +131,8 @@ export function renderDashboardView(
       return (
         m.title.toLowerCase().includes(q) ||
         m.subtitle.toLowerCase().includes(q) ||
-        m.mode_tags.some((t) => t.toLowerCase().includes(q)) ||
+        m.mode_tags.some((tg) => tg.toLowerCase().includes(q)) ||
+        `module ${m.number}`.includes(q) ||
         `modul ${m.number}`.includes(q)
       );
     });
@@ -132,32 +151,35 @@ export function renderDashboardView(
 
     mainContentHtml = `
       <div class="classic-filters v4-facets">
-        <input type="search" id="dash-search" placeholder="Cari modul, protokol, 3D, DNS, HTTP, Rust..." value="${escapeAttr(ui.search)}" />
-        <select id="dash-tier-filter">
-          <option value="0" ${ui.tierFilter === 0 ? "selected" : ""}>Semua Tingkat (1-6)</option>
-          <option value="1" ${ui.tierFilter === 1 ? "selected" : ""}>Tingkat 1 · Fondasi &amp; Web</option>
-          <option value="2" ${ui.tierFilter === 2 ? "selected" : ""}>Tingkat 2 · Linux, Git &amp; Python</option>
-          <option value="3" ${ui.tierFilter === 3 ? "selected" : ""}>Tingkat 3 · Frontend &amp; 3D</option>
-          <option value="4" ${ui.tierFilter === 4 ? "selected" : ""}>Tingkat 4 · Rust, WASM &amp; SQL</option>
-          <option value="5" ${ui.tierFilter === 5 ? "selected" : ""}>Tingkat 5 · Cybersecurity</option>
-          <option value="6" ${ui.tierFilter === 6 ? "selected" : ""}>Tingkat 6 · Builder &amp; Produksi</option>
+        <input type="search" id="dash-search" placeholder="${t(
+          "Search modules, protocols, 3D, DNS, HTTP, Rust...",
+          "Cari modul, protokol, 3D, DNS, HTTP, Rust..."
+        )}" value="${escapeAttr(ui.search)}" />
+        <select id="dash-tier-filter" aria-label="${t("Filter by Tier", "Filter Tingkat")}">
+          <option value="0" ${ui.tierFilter === 0 ? "selected" : ""}>${t("All Tiers (1–6)", "Semua Tingkat (1-6)")}</option>
+          <option value="1" ${ui.tierFilter === 1 ? "selected" : ""}>${t("Tier 1 · Foundations & Web", "Tingkat 1 · Fondasi & Web")}</option>
+          <option value="2" ${ui.tierFilter === 2 ? "selected" : ""}>${t("Tier 2 · Linux, Git & Python", "Tingkat 2 · Linux, Git & Python")}</option>
+          <option value="3" ${ui.tierFilter === 3 ? "selected" : ""}>${t("Tier 3 · Frontend & 3D Lab", "Tingkat 3 · Frontend & 3D")}</option>
+          <option value="4" ${ui.tierFilter === 4 ? "selected" : ""}>${t("Tier 4 · Rust, WASM & SQL", "Tingkat 4 · Rust, WASM & SQL")}</option>
+          <option value="5" ${ui.tierFilter === 5 ? "selected" : ""}>${t("Tier 5 · Cybersecurity", "Tingkat 5 · Cybersecurity")}</option>
+          <option value="6" ${ui.tierFilter === 6 ? "selected" : ""}>${t("Tier 6 · Builder & Production", "Tingkat 6 · Builder & Produksi")}</option>
         </select>
-        <select id="dash-team-filter">
-          <option value="ALL" ${ui.teamFilter === "ALL" ? "selected" : ""}>Semua Fokus / Tim</option>
+        <select id="dash-team-filter" aria-label="${t("Filter by Track", "Filter Fokus")}">
+          <option value="ALL" ${ui.teamFilter === "ALL" ? "selected" : ""}>${t("All Tracks / Teams", "Semua Fokus / Tim")}</option>
           <option value="blue" ${ui.teamFilter === "blue" ? "selected" : ""}>Blue Team / Defense</option>
           <option value="red" ${ui.teamFilter === "red" ? "selected" : ""}>Red Team / Pentest</option>
           <option value="rust" ${ui.teamFilter === "rust" ? "selected" : ""}>Rust &amp; WASM</option>
-          <option value="3d" ${ui.teamFilter === "3d" ? "selected" : ""}>Lab 3D / Hardware</option>
+          <option value="3d" ${ui.teamFilter === "3d" ? "selected" : ""}>${t("3D Lab / Hardware", "Lab 3D / Hardware")}</option>
         </select>
-        <select id="dash-status-filter">
-          <option value="all" ${ui.statusFilter === "all" ? "selected" : ""}>Semua Status</option>
-          <option value="todo" ${ui.statusFilter === "todo" ? "selected" : ""}>Belum Tuntas</option>
-          <option value="done" ${ui.statusFilter === "done" ? "selected" : ""}>Sudah Tuntas</option>
+        <select id="dash-status-filter" aria-label="${t("Filter by Status", "Filter Status")}">
+          <option value="all" ${ui.statusFilter === "all" ? "selected" : ""}>${t("All Statuses", "Semua Status")}</option>
+          <option value="todo" ${ui.statusFilter === "todo" ? "selected" : ""}>${t("In Progress", "Belum Tuntas")}</option>
+          <option value="done" ${ui.statusFilter === "done" ? "selected" : ""}>${t("Completed", "Sudah Tuntas")}</option>
         </select>
-        <select id="dash-sort-filter">
-          <option value="number" ${ui.sortBy === "number" ? "selected" : ""}>Urut: Modul 0-20</option>
-          <option value="remaining" ${ui.sortBy === "remaining" ? "selected" : ""}>Urut: Prioritas Belum Tuntas</option>
-          <option value="title" ${ui.sortBy === "title" ? "selected" : ""}>Urut: Alfabetis A-Z</option>
+        <select id="dash-sort-filter" aria-label="${t("Sort Order", "Urutan")}">
+          <option value="number" ${ui.sortBy === "number" ? "selected" : ""}>${t("Sort: Module 0–20", "Urut: Modul 0-20")}</option>
+          <option value="remaining" ${ui.sortBy === "remaining" ? "selected" : ""}>${t("Sort: Unfinished First", "Urut: Prioritas Belum Tuntas")}</option>
+          <option value="title" ${ui.sortBy === "title" ? "selected" : ""}>${t("Sort: Alphabetical A–Z", "Urut: Alfabetis A-Z")}</option>
         </select>
         <button type="button" class="btn-outline" id="dash-clear-filters">RESET (${filtered.length})</button>
       </div>
@@ -165,12 +187,14 @@ export function renderDashboardView(
         ${
           filtered.length > 0
             ? filtered.map((m) => renderModuleCard(m, solvedFlags, solvedQuizzes, bookmarks)).join("")
-            : `<div class="dash-empty"><p>Tidak ada modul yang cocok dengan filter pencarianmu.</p></div>`
+            : `<div class="dash-empty"><p>${t(
+                "No modules match your current search or filter criteria.",
+                "Tidak ada modul yang cocok dengan filter pencarianmu."
+              )}</p></div>`
         }
       </div>`;
   }
 
-  // Mini 28-day heatmap for sidebar
   const miniCells: string[] = [];
   const cursor = new Date();
   cursor.setDate(cursor.getDate() - 27);
@@ -178,7 +202,9 @@ export function renderDashboardView(
     const iso = toLocalIsoDate(cursor);
     const count = state.progress.activity_dates[iso] ?? 0;
     const lvl = count === 0 ? 0 : count < 2 ? 1 : count < 5 ? 2 : 3;
-    miniCells.push(`<span class="hm-cell lvl-${lvl}" title="${iso}: ${count} aktivitas"></span>`);
+    miniCells.push(
+      `<span class="hm-cell lvl-${lvl}" title="${iso}: ${count} ${t("activities", "aktivitas")}"></span>`
+    );
     cursor.setDate(cursor.getDate() + 1);
   }
 
@@ -189,18 +215,28 @@ export function renderDashboardView(
       <div class="dash-main">
         <section class="dash-hero">
           <div class="dash-hero-copy">
-            <span class="tier-kicker">SIBERPRESS v4.0 · ULTIMATE ACADEMY · 100% GRATIS · 0 PAYWALL</span>
-            <h1>Halo, <em>${escapeHtml(state.progress.learner_name)}</em>! Siap lanjut petualanganmu?</h1>
-            <p>Semua 21 Modul, <strong>Lab 3D Cold Boot (7+3 Multi-Bagian)</strong>, <strong>6 Situs Interaktif View Site</strong>, <strong>Echo AI Mentor 3-Kolom</strong>, &amp; Simulator SOC terbuka bebas tanpa limit jam!</p>
+            <span class="tier-kicker">${t(
+              "SIBERPRESS v4.1 · OPEN-SOURCE ACADEMY · 100% FREE · 0 PAYWALL",
+              "SIBERPRESS v4.1 · AKADEMI OPEN-SOURCE · 100% GRATIS · 0 PAYWALL"
+            )}</span>
+            <h1>${
+              lang === "en"
+                ? `Welcome, <em>${escapeHtml(state.progress.learner_name)}</em>! Ready to level up?`
+                : `Halo, <em>${escapeHtml(state.progress.learner_name)}</em>! Siap lanjut petualanganmu?`
+            }</h1>
+            <p>${t(
+              "All 21 Modules, <strong>Cold Boot 3D Hardware Lab (7+3)</strong>, <strong>6 Interactive View Sites</strong>, <strong>3-Column Echo AI Mentor</strong> &amp; SOC Simulators are 100% unlocked with zero hourly limits!",
+              "Semua 21 Modul, <strong>Lab 3D Cold Boot (7+3 Multi-Bagian)</strong>, <strong>6 Situs Interaktif View Site</strong>, <strong>Echo AI Mentor 3-Kolom</strong>, &amp; Simulator SOC terbuka bebas tanpa limit jam!"
+            )}</p>
             <div class="dash-hero-actions">
               <button type="button" class="btn-primary" id="hero-continue">
-                ▶ LANJUT MODUL ${nextModule.number}: ${escapeHtml(nextModule.title)}
+                ▶ ${t("CONTINUE MODULE", "LANJUT MODUL")} ${nextModule.number}: ${escapeHtml(nextModule.title)}
               </button>
               <button type="button" class="btn-outline accent-cobalt" id="hero-coldboot">
-                ⚙ LAB 3D COLD BOOT (7+3)
+                ⚙ ${t("3D COLD BOOT LAB (7+3)", "LAB 3D COLD BOOT (7+3)")}
               </button>
               <button type="button" class="btn-outline" id="hero-recap">
-                ⚡ REWIND RECAP 5 MENIT
+                ⚡ ${t("5-MIN REWIND RECAP", "REWIND RECAP 5 MENIT")}
               </button>
             </div>
           </div>
@@ -208,10 +244,10 @@ export function renderDashboardView(
             <div class="progress-ring" style="--pct:${pct}">
               <div class="progress-ring-inner">
                 <strong>${pct}%</strong>
-                <span>SELESAI</span>
+                <span>${t("DONE", "SELESAI")}</span>
               </div>
             </div>
-            <small>${completedMods.length}/21 Modul · ${solvedFlags.size} Flag</small>
+            <small>${completedMods.length}/21 ${t("Modules", "Modul")} · ${solvedFlags.size} ${t("Flags", "Flag")}</small>
           </div>
         </section>
 
@@ -219,16 +255,19 @@ export function renderDashboardView(
           <div class="dash-ws-header">
             <div class="dash-ws-tabs">
               <button type="button" class="ws-tab ${ui.mode === "winding" ? "active" : ""}" data-wsmode="winding">
-                PETA JALUR (WINDING PATH)
+                ${t("WINDING PATH MAP", "PETA JALUR (WINDING PATH)")}
               </button>
               <button type="button" class="ws-tab ${ui.mode === "classic" ? "active" : ""}" data-wsmode="classic">
-                KATALOG 6-FILTER (21 MODUL)
+                ${t("6-FILTER CATALOG (21 MODULES)", "KATALOG 6-FILTER (21 MODUL)")}
               </button>
               <button type="button" class="ws-tab ${ui.mode === "saved" ? "active" : ""}" data-wsmode="saved">
-                DISIMPAN (${bookmarks.size})
+                ${t("SAVED", "DISIMPAN")} (${bookmarks.size})
               </button>
             </div>
-            <span class="ws-hint">Semua 21 modul terbuka bebas · Klik node mana saja</span>
+            <span class="ws-hint">${t(
+              "All 21 modules unlocked · Click any node to start",
+              "Semua 21 modul terbuka bebas · Klik node mana saja"
+            )}</span>
           </div>
 
           <div class="dash-ws-body">${mainContentHtml}</div>
@@ -238,10 +277,10 @@ export function renderDashboardView(
       <aside class="dash-side">
         <div class="side-card">
           <div class="side-card-head">
-            <span>STATISTIK &amp; STREAK FREEZE</span>
+            <span>${t("STATS & STREAK FREEZE", "STATISTIK & STREAK FREEZE")}</span>
             <div style="display:flex;gap:4px;align-items:center;">
-              <span class="freeze-chip" title="Penyelamat streak jika absen 1 hari">❄ ${state.progress.streak_freezes} FREEZE</span>
-              <span class="streak-chip">🔥 ${streak} HARI</span>
+              <button type="button" class="freeze-chip clickable-chip" id="side-freeze-btn" title="${t("Protects your streak if you miss 1 day", "Penyelamat streak jika absen 1 hari")}">❄ ${state.progress.streak_freezes} FREEZE</button>
+              <button type="button" class="streak-chip clickable-chip" id="side-streak-btn">🔥 ${streak} ${t("D", "HARI")}</button>
             </div>
           </div>
           <div class="side-rank-row">
@@ -249,38 +288,41 @@ export function renderDashboardView(
               <strong class="side-rank-title">${escapeHtml(rank)}</strong>
               <small>Level ${level} · ${state.progress.xp} XP</small>
             </div>
-            <span class="badge-count-pill">${unlockedBadges}/${state.badges.length} BADGE</span>
+            <button type="button" class="badge-count-pill clickable-chip" id="side-badge-btn">${unlockedBadges}/${state.badges.length} BADGES</button>
           </div>
           <div class="mini-stat-grid">
-            <div><span>MODUL</span><strong>${completedMods.length}/21</strong></div>
-            <div><span>FLAG</span><strong>${solvedFlags.size}/43</strong></div>
-            <div><span>SOAL</span><strong>${solvedQuizzes.size + state.progress.solved_guided.length}</strong></div>
+            <div><span>${t("MODULES", "MODUL")}</span><strong>${completedMods.length}/21</strong></div>
+            <div><span>${t("FLAGS", "FLAG")}</span><strong>${solvedFlags.size}/43</strong></div>
+            <div><span>${t("SOLVED", "SOAL")}</span><strong>${solvedQuizzes.size + state.progress.solved_guided.length}</strong></div>
           </div>
         </div>
 
         <div class="side-card">
           <div class="side-card-head">
-            <span>MISI MINGGUAN</span>
-            <span>${weeklyDoneCount === 3 ? "🎁 PETI TERBUKA!" : `${weeklyDoneCount}/3 MISI`}</span>
+            <span>${t("WEEKLY QUESTS", "MISI MINGGUAN")}</span>
+            <span>${weeklyDoneCount === 3 ? t("🎁 CHEST UNLOCKED!", "🎁 PETI TERBUKA!") : `${weeklyDoneCount}/3 ${t("QUESTS", "MISI")}`}</span>
           </div>
-          ${renderMissionBar("Jawab 3 Kuis Cek Paham", Math.min(3, solvedQuizzes.size), 3)}
-          ${renderMissionBar("Buka 2 Flag Praktik", Math.min(2, solvedFlags.size), 2)}
-          ${renderMissionBar("Rakit & Boot 1 Lab 3D", Math.min(1, hwSolved), 1)}
+          ${renderMissionBar(t("Solve 3 Check-Understanding Quizzes", "Jawab 3 Kuis Cek Paham"), Math.min(3, solvedQuizzes.size), 3)}
+          ${renderMissionBar(t("Unlock 2 Hands-On Flags", "Buka 2 Flag Praktik"), Math.min(2, solvedFlags.size), 2)}
+          ${renderMissionBar(t("Assemble & Boot 1 3D Lab", "Rakit & Boot 1 Lab 3D"), Math.min(1, hwSolved), 1)}
         </div>
 
         <div class="side-card">
           <div class="side-card-head">
-            <span>AKTIVITAS 28 HARI</span>
-            <button type="button" class="link-btn" id="side-open-profile">Lihat Radar &rarr;</button>
+            <span>${t("28-DAY ACTIVITY", "AKTIVITAS 28 HARI")}</span>
+            <button type="button" class="link-btn" id="side-open-profile">${t("View Radar →", "Lihat Radar →")}</button>
           </div>
           <div class="hm-mini-grid">${miniCells.join("")}</div>
         </div>
 
         <div class="side-card cert-teaser">
-          <span class="tier-kicker">RADAR SKILL &amp; SERTIFIKAT</span>
-          <h4>Profil &amp; Sertifikat <em>SiberPress</em></h4>
-          <p>Lihat <strong>Skill Matrix Radar Heksagonal</strong>, koleksi badges, dan unduh sertifikat atas nama <strong>${escapeHtml(state.progress.learner_name)}</strong>!</p>
-          <button type="button" class="btn-outline" id="side-cert-btn">BUKA PROFIL &amp; RADAR</button>
+          <span class="tier-kicker">${t("SKILL RADAR & CERTIFICATE", "RADAR SKILL & SERTIFIKAT")}</span>
+          <h4>${lang === "en" ? "<em>SiberPress</em> Profile &amp; Certificate" : "Profil &amp; Sertifikat <em>SiberPress</em>"}</h4>
+          <p>${t(
+            `Explore your <strong>Hexagonal Skill Matrix Radar</strong>, badge collection, and download your PNG certificate for <strong>${escapeHtml(state.progress.learner_name)}</strong>!`,
+            `Lihat <strong>Skill Matrix Radar Heksagonal</strong>, koleksi badges, dan unduh sertifikat atas nama <strong>${escapeHtml(state.progress.learner_name)}</strong>!`
+          )}</p>
+          <button type="button" class="btn-outline" id="side-cert-btn">${t("OPEN PROFILE & RADAR", "BUKA PROFIL & RADAR")}</button>
         </div>
       </aside>
     </div>
@@ -302,6 +344,9 @@ export function renderDashboardView(
   });
   container.querySelector("#side-open-profile")?.addEventListener("click", handlers.onOpenProfile);
   container.querySelector("#side-cert-btn")?.addEventListener("click", handlers.onOpenProfile);
+  container.querySelector("#side-badge-btn")?.addEventListener("click", handlers.onOpenProfile);
+  container.querySelector("#side-streak-btn")?.addEventListener("click", handlers.onOpenProfile);
+  container.querySelector("#side-freeze-btn")?.addEventListener("click", handlers.onOpenProfile);
 
   container.querySelectorAll<HTMLButtonElement>("[data-open-recap]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -341,7 +386,7 @@ export function renderDashboardView(
     }
     const scorePct = qs.length > 0 ? Math.round((right / qs.length) * 100) : 0;
     const fb = handlers.onCompleteRecap(ui.recapOpenTier ?? 0, scorePct);
-    ui.recapResultMsg = `${fb.message} (${right}/${qs.length} benar${fb.xp_gained > 0 ? ` · +${fb.xp_gained} XP` : ""})`;
+    ui.recapResultMsg = `${fb.message} (${right}/${qs.length} ${t("correct", "benar")}${fb.xp_gained > 0 ? ` · +${fb.xp_gained} XP` : ""})`;
     if (fb.ok) sfx.playPowerBoot();
     else sfx.playError();
     onUiChange();
@@ -359,6 +404,13 @@ export function renderDashboardView(
       if ((ev.target as HTMLElement).closest("[data-bookmark-mod]")) return;
       const id = el.dataset.openMod;
       if (id) handlers.onOpenModule(id);
+    });
+    el.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        const id = el.dataset.openMod;
+        if (id) handlers.onOpenModule(id);
+      }
     });
   });
 
@@ -414,10 +466,17 @@ function renderRecapModal(state: UiStateSnapshot, ui: DashboardUiState): string 
     <div class="st-overlay" id="recap-overlay">
       <div class="recap-modal" role="dialog" aria-label="Topic Rewind Recap">
         <div class="rm-modal-rhead" style="margin-bottom:10px;">
-          <span>⚡ TOPIC REWIND RECAP · ${tier === 0 ? "KUIS KILAT 5 MENIT LINTAS TINGKAT" : `KUNCI MATERI TINGKAT ${tier}`}</span>
-          <button type="button" class="btn-outline" id="recap-close">TUTUP ✕</button>
+          <span>⚡ TOPIC REWIND RECAP · ${
+            tier === 0
+              ? t("5-MINUTE CROSS-TIER FLASH QUIZ", "KUIS KILAT 5 MENIT LINTAS TINGKAT")
+              : t(`TIER ${tier} MASTERY CHECK`, `KUNCI MATERI TINGKAT ${tier}`)
+          }</span>
+          <button type="button" class="btn-outline" id="recap-close">${t("CLOSE ✕", "TUTUP ✕")}</button>
         </div>
-        <p style="margin:0 0 12px;color:var(--ink-secondary);font-size:14px;">Kunci ingatan materi penting lewat spaced-repetition singkat! Skor minimal 60% membuka bonus <strong>+50 XP</strong> &amp; menjaga streak.</p>
+        <p style="margin:0 0 12px;color:var(--ink-secondary);font-size:14px;">${t(
+          "Lock in key concepts with quick spaced repetition! Score at least 60% to claim <strong>+50 XP</strong> &amp; protect your streak.",
+          "Kunci ingatan materi penting lewat spaced-repetition singkat! Skor minimal 60% membuka bonus <strong>+50 XP</strong> &amp; menjaga streak."
+        )}</p>
         <div class="recap-list">
           ${qs
             .map(
@@ -448,7 +507,7 @@ function renderRecapModal(state: UiStateSnapshot, ui: DashboardUiState): string 
             .join("")}
         </div>
         <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-          <button type="button" class="btn-primary" id="btn-grade-recap">✓ PERIKSA REWIND RECAP (+50 XP)</button>
+          <button type="button" class="btn-primary" id="btn-grade-recap">✓ ${t("CHECK REWIND RECAP (+50 XP)", "PERIKSA REWIND RECAP (+50 XP)")}</button>
           ${ui.recapResultMsg ? `<span class="flag-fb ok" style="margin:0;">${escapeHtml(ui.recapResultMsg)}</span>` : ""}
         </div>
       </div>
@@ -466,6 +525,7 @@ function renderWindingPath(
       const mods = modules.filter((m) => m.tier_num === tierNum);
       if (mods.length === 0) return "";
       const tierDone = mods.every((m) => m.flags.every((f) => solvedFlags.has(f.id)));
+      const doneModsInTier = mods.filter((m) => m.flags.every((f) => solvedFlags.has(f.id))).length;
       const nodesHtml = mods
         .map((m, idx) => {
           const done = m.flags.every((f) => solvedFlags.has(f.id));
@@ -479,7 +539,7 @@ function renderWindingPath(
                 class="wp-node ${done ? "done" : ""} ${isCurrent ? "current" : ""}"
                 data-open-mod="${m.id}"
               >
-                ${isCurrent ? `<span class="wp-beacon">LANJUT DI SINI</span>` : ""}
+                ${isCurrent ? `<span class="wp-beacon">${t("CONTINUE HERE", "LANJUT DI SINI")}</span>` : ""}
                 <span class="wp-circle">${done ? "✓" : `M${m.number}`}</span>
                 <div class="wp-label">
                   <strong>${escapeHtml(m.title)}</strong>
@@ -496,9 +556,21 @@ function renderWindingPath(
             <span>${escapeHtml(mods[0].tier)}</span>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <button type="button" class="btn-mini recap-pill" data-open-recap="${tierNum}">⚡ Topic Rewind T${tierNum}</button>
-              <span class="wp-chest ${tierDone ? "open" : ""}">
-                ${tierDone ? "🎁 PETI TERBUKA!" : `🎁 Peti T${tierNum}`}
-              </span>
+              <button
+                type="button"
+                class="wp-chest ${tierDone ? "open" : ""}"
+                data-open-recap="${tierNum}"
+                title="${t(
+                  `Tier ${tierNum} Milestone (${doneModsInTier}/${mods.length} modules done) — Click to launch Tier ${tierNum} Recap!`,
+                  `Peti Tingkat ${tierNum} (${doneModsInTier}/${mods.length} modul selesai) — Klik untuk buka Rewind Recap T${tierNum}!`
+                )}"
+              >
+                ${
+                  tierDone
+                    ? t("🎁 CHEST OPEN!", "🎁 PETI TERBUKA!")
+                    : `🎁 ${t("Chest", "Peti")} T${tierNum} (${doneModsInTier}/${mods.length})`
+                }
+              </button>
             </div>
           </div>
           <div class="wp-trail">${nodesHtml}</div>
@@ -520,12 +592,12 @@ function renderModuleCard(
   return `
     <div class="mod-card ${done ? "done" : ""}" data-open-mod="${m.id}" role="button" tabindex="0">
       <div class="mod-card-top">
-        <span class="mod-card-num">TINGKAT ${m.tier_num} · MODUL ${m.number}</span>
+        <span class="mod-card-num">${t("TIER", "TINGKAT")} ${m.tier_num} · ${t("MODULE", "MODUL")} ${m.number}</span>
         <button
           type="button"
           class="bm-btn ${saved ? "saved" : ""}"
           data-bookmark-mod="${m.id}"
-          title="${saved ? "Hapus dari simpanan" : "Simpan modul"}"
+          title="${saved ? t("Remove bookmark", "Hapus dari simpanan") : t("Bookmark module", "Simpan modul")}"
         >${saved ? "★" : "☆"}</button>
       </div>
       <h4>${escapeHtml(m.title)}</h4>
@@ -533,9 +605,13 @@ function renderModuleCard(
       <div class="mod-card-foot">
         <div class="tag-mini-row">${m.mode_tags
           .slice(0, 2)
-          .map((t) => `<span>${escapeHtml(t)}</span>`)
+          .map((tg) => `<span>${escapeHtml(tg)}</span>`)
           .join("")}</div>
-        <span class="mod-card-status">${done ? "✓ SELESAI" : `${flagsDone}/${m.flags.length} Flag · ${qDone}/${m.quizzes.length} Kuis`}</span>
+        <span class="mod-card-status">${
+          done
+            ? t("✓ DONE", "✓ SELESAI")
+            : `${flagsDone}/${m.flags.length} ${t("Flags", "Flag")} · ${qDone}/${m.quizzes.length} ${t("Quizzes", "Kuis")}`
+        }</span>
       </div>
     </div>`;
 }

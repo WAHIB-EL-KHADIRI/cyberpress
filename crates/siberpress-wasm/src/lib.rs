@@ -1,4 +1,4 @@
-//! WebAssembly (`wasm-bindgen`) entry point for **SiberPress v4.0 — Ultimate Academy Edition**.
+//! WebAssembly (`wasm-bindgen`) entry point for **SiberPress v4.1 — Global Open-Source Bilingual Edition**.
 
 use serde::Serialize;
 use siberpress_sim::LabSession;
@@ -28,6 +28,14 @@ impl WasmLabSession {
 
     pub fn get_state_json(&self) -> String {
         serde_json::to_string(&self.inner.ui_state()).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn set_language(&mut self, lang: &str) {
+        self.inner.set_language(lang);
+    }
+
+    pub fn reset_hardware_scenario(&mut self, scenario_id: &str) {
+        self.inner.reset_hardware_scenario(scenario_id);
     }
 
     pub fn exec_command_json(&mut self, line: &str) -> String {
@@ -237,10 +245,15 @@ impl WasmLabSession {
     }
 
     pub fn import_progress_json(&mut self, json_str: &str) -> String {
+        let is_en = self.inner.is_en();
         match self.inner.import_progress_json(json_str) {
             Ok(_) => serde_json::to_string(&SimpleFeedback {
                 ok: true,
-                message: "Progres berhasil dimuat kembali!".to_string(),
+                message: if is_en {
+                    "Progress imported successfully!".to_string()
+                } else {
+                    "Progres berhasil dimuat kembali!".to_string()
+                },
                 xp_gained: 0,
             })
             .unwrap_or_else(|_| "{}".to_string()),

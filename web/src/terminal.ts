@@ -2,6 +2,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 
+import { t } from "./i18n";
 import type { CommandOutput } from "./types";
 
 export class LabTerminal {
@@ -45,10 +46,16 @@ export class LabTerminal {
     window.addEventListener("resize", () => this.fit());
 
     this.term.writeln(
-      "\x1b[1;34mSiberPress Virtual Shell v1.0\x1b[0m — Rust WASM Sandbox (21 Modul · 0 Limit · 0 Byte ke Luar)"
+      t(
+        "\x1b[1;34mSiberPress Virtual Shell v4.1\x1b[0m — Rust WASM Sandbox (21 Modules · 0 Limits · 0 Bytes Sent Out)",
+        "\x1b[1;34mSiberPress Virtual Shell v4.1\x1b[0m — Rust WASM Sandbox (21 Modul · 0 Limit · 0 Byte ke Luar)"
+      )
     );
     this.term.writeln(
-      "Ketik \x1b[33mhelp\x1b[0m untuk daftar perintah, tekan \x1b[33mTab\x1b[0m untuk autocomplete, atau klik chip eksperimen di kiri.\r\n"
+      t(
+        "Type \x1b[33mhelp\x1b[0m for commands, press \x1b[33mTab\x1b[0m to autocomplete, or click any green command chip on the left.\r\n",
+        "Ketik \x1b[33mhelp\x1b[0m untuk daftar perintah, tekan \x1b[33mTab\x1b[0m untuk autocomplete, atau klik chip eksperimen di kiri.\r\n"
+      )
     );
     this.prompt();
 

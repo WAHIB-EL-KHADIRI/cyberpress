@@ -705,17 +705,44 @@ impl HardwareLabEngine {
         &self.scenarios
     }
 
+    pub fn reset_scenario(&mut self, scenario_id: &str) {
+        if let Some(scenario) = self.scenarios.iter_mut().find(|s| s.id == scenario_id) {
+            for slot in &mut scenario.slots {
+                slot.installed_part = None;
+            }
+            scenario.powered_on = false;
+        }
+    }
+
     pub fn install_part(
         &mut self,
         scenario_id: &str,
         slot_id: &str,
         part_id: &str,
     ) -> SlotValidationResult {
+        self.install_part_lang(scenario_id, slot_id, part_id, false)
+    }
+
+    pub fn install_part_lang(
+        &mut self,
+        scenario_id: &str,
+        slot_id: &str,
+        part_id: &str,
+        is_en: bool,
+    ) -> SlotValidationResult {
         let Some(scenario) = self.scenarios.iter_mut().find(|s| s.id == scenario_id) else {
             return SlotValidationResult {
                 ok: false,
-                message: format!("Skenario 3D tidak dikenal: {scenario_id}"),
-                intercom: "Mentor via Interkom: Skenario tidak ditemukan.".into(),
+                message: if is_en {
+                    format!("Unknown 3D scenario: {scenario_id}")
+                } else {
+                    format!("Skenario 3D tidak dikenal: {scenario_id}")
+                },
+                intercom: if is_en {
+                    "Mentor via Intercom: Scenario not found.".into()
+                } else {
+                    "Mentor via Interkom: Skenario tidak ditemukan.".into()
+                },
                 ready_for_power: false,
                 powered_on: false,
                 unlocked_flag: None,
@@ -725,14 +752,29 @@ impl HardwareLabEngine {
         if let Some(part) = scenario.parts.iter().find(|p| p.id == part_id)
             && part.is_decoy
         {
-            let reason = part
-                .decoy_reason
-                .clone()
-                .unwrap_or_else(|| "Komponen ini adalah jebakan (decoy)!".into());
+            let reason = if is_en {
+                match part.id.as_str() {
+                    "decoy-charger" => "Decoy! An external laptop AC charger brick cannot replace an internal 650W ATX PSU inside a desktop PC!".into(),
+                    "decoy-dongle" => "Decoy! A mini USB Wi-Fi dongle is not an internal PCIe Network Adapter + Rear I/O shield!".into(),
+                    "decoy-laptop-gpu" => "Decoy! An MXM laptop GPU board with a loose wire pigtail does not fit a desktop PCIe x16 slot!".into(),
+                    "decoy-hub" => "Decoy! A legacy 10Mbps Hub broadcasts every packet to all ports — insecure and prone to sniffing!".into(),
+                    "decoy-ext" => "Decoy! A household plastic power strip has no battery backup and is unsafe for a 4U data center rack!".into(),
+                    "decoy-usb" => "Decoy! A regular Read/Write USB adapter allows write commands and can contaminate forensic evidence SHA-256!".into(),
+                    _ => "Decoy! This part does not belong in the target slot.".into(),
+                }
+            } else {
+                part.decoy_reason
+                    .clone()
+                    .unwrap_or_else(|| "Komponen ini adalah jebakan (decoy)!".into())
+            };
             return SlotValidationResult {
                 ok: false,
                 message: reason.clone(),
-                intercom: format!("Mentor via Interkom: Hati-hati! {reason}"),
+                intercom: if is_en {
+                    format!("Mentor via Intercom: Careful! {reason}")
+                } else {
+                    format!("Mentor via Interkom: Hati-hati! {reason}")
+                },
                 ready_for_power: false,
                 powered_on: scenario.powered_on,
                 unlocked_flag: None,
@@ -742,10 +784,18 @@ impl HardwareLabEngine {
         let Some(slot) = scenario.slots.iter_mut().find(|s| s.id == slot_id) else {
             return SlotValidationResult {
                 ok: false,
-                message: format!("Slot tidak ditemukan: {slot_id}"),
-                intercom:
+                message: if is_en {
+                    format!("Slot not found: {slot_id}")
+                } else {
+                    format!("Slot tidak ditemukan: {slot_id}")
+                },
+                intercom: if is_en {
+                    "Mentor via Intercom: Click one of the glowing target slots on the 3D chassis."
+                        .into()
+                } else {
                     "Mentor via Interkom: Klik salah satu kotak slot yang menyala di model 3D."
-                        .into(),
+                        .into()
+                },
                 ready_for_power: false,
                 powered_on: scenario.powered_on,
                 unlocked_flag: None,
@@ -753,17 +803,31 @@ impl HardwareLabEngine {
         };
 
         if slot.expected_part != part_id {
-            let msg = format!(
-                "Tidak cocok! '{}' bukan untuk komponen '{part_id}'. Petunjuk: {}",
-                slot.label, slot.hint
-            );
+            let msg = if is_en {
+                format!(
+                    "Mismatch! '{}' does not accept '{part_id}'. Check Case File -> Parts & Function.",
+                    slot.label
+                )
+            } else {
+                format!(
+                    "Tidak cocok! '{}' bukan untuk komponen '{part_id}'. Petunjuk: {}",
+                    slot.label, slot.hint
+                )
+            };
             return SlotValidationResult {
                 ok: false,
                 message: msg,
-                intercom: format!(
-                    "Mentor via Interkom: Belum pas — cek Case File -> Parts & Function! ({})",
-                    slot.hint
-                ),
+                intercom: if is_en {
+                    format!(
+                        "Mentor via Intercom: Not the right fit for '{}' — open Case File -> Parts & Function to check its position!",
+                        slot.label
+                    )
+                } else {
+                    format!(
+                        "Mentor via Interkom: Belum pas — cek Case File -> Parts & Function! ({})",
+                        slot.hint
+                    )
+                },
                 ready_for_power: false,
                 powered_on: scenario.powered_on,
                 unlocked_flag: None,
@@ -780,13 +844,26 @@ impl HardwareLabEngine {
         SlotValidationResult {
             ok: true,
             message: if ready {
-                "Semua komponen inti terpasang presisi! Sekarang tekan tombol POWER merah untuk menyalakan monitor & membuka Flag!"
-                    .into()
+                if is_en {
+                    "All core components installed! Flip the red POWER switch to boot the monitor & unlock the Flag!".into()
+                } else {
+                    "Semua komponen inti terpasang presisi! Sekarang tekan tombol POWER merah untuk menyalakan monitor & membuka Flag!".into()
+                }
+            } else if is_en {
+                format!("Snap! Installed '{part_id}' cleanly into '{slot_label}'.")
             } else {
                 format!("Pas! Komponen '{part_id}' terpasang rapi di '{slot_label}'.")
             },
             intercom: if ready {
-                "Mentor via Interkom: Sempurna! Seluruh komponen inti sudah masuk. Sekarang tekan tombol POWER merah di casing atau HUD untuk booting monitor!".into()
+                if is_en {
+                    "Mentor via Intercom: Perfect! Every core component is seated. Flip the red POWER switch on the chassis or HUD to boot!".into()
+                } else {
+                    "Mentor via Interkom: Sempurna! Seluruh komponen inti sudah masuk. Sekarang tekan tombol POWER merah di casing atau HUD untuk booting monitor!".into()
+                }
+            } else if is_en {
+                format!(
+                    "Mentor via Intercom: Nice! '{slot_label}' is seated. Pick the next part on the desk."
+                )
             } else {
                 format!(
                     "Mentor via Interkom: Bagus! '{slot_label}' beres. Lanjut pilih komponen berikutnya di atas meja."
@@ -799,11 +876,23 @@ impl HardwareLabEngine {
     }
 
     pub fn power_on(&mut self, scenario_id: &str) -> SlotValidationResult {
+        self.power_on_lang(scenario_id, false)
+    }
+
+    pub fn power_on_lang(&mut self, scenario_id: &str, is_en: bool) -> SlotValidationResult {
         let Some(scenario) = self.scenarios.iter_mut().find(|s| s.id == scenario_id) else {
             return SlotValidationResult {
                 ok: false,
-                message: format!("Skenario 3D tidak dikenal: {scenario_id}"),
-                intercom: "Mentor via Interkom: Skenario tidak ditemukan.".into(),
+                message: if is_en {
+                    format!("Unknown 3D scenario: {scenario_id}")
+                } else {
+                    format!("Skenario 3D tidak dikenal: {scenario_id}")
+                },
+                intercom: if is_en {
+                    "Mentor via Intercom: Scenario not found.".into()
+                } else {
+                    "Mentor via Interkom: Skenario tidak ditemukan.".into()
+                },
                 ready_for_power: false,
                 powered_on: false,
                 unlocked_flag: None,
@@ -818,18 +907,33 @@ impl HardwareLabEngine {
             .collect();
 
         if !missing.is_empty() {
-            let msg = format!(
-                "Belum bisa booting! Masih ada {} slot kosong: {}",
-                missing.len(),
-                missing.join(", ")
-            );
+            let msg = if is_en {
+                format!(
+                    "Cannot boot yet! {} slot(s) still empty: {}",
+                    missing.len(),
+                    missing.join(", ")
+                )
+            } else {
+                format!(
+                    "Belum bisa booting! Masih ada {} slot kosong: {}",
+                    missing.len(),
+                    missing.join(", ")
+                )
+            };
             return SlotValidationResult {
                 ok: false,
                 message: msg,
-                intercom: format!(
-                    "Mentor via Interkom: POST BIOS gagal — lengkapi dulu {} komponen yang masih kurang!",
-                    missing.len()
-                ),
+                intercom: if is_en {
+                    format!(
+                        "Mentor via Intercom: POST BIOS failed — install the remaining {} core component(s) first!",
+                        missing.len()
+                    )
+                } else {
+                    format!(
+                        "Mentor via Interkom: POST BIOS gagal — lengkapi dulu {} komponen yang masih kurang!",
+                        missing.len()
+                    )
+                },
                 ready_for_power: false,
                 powered_on: false,
                 unlocked_flag: None,
@@ -839,11 +943,25 @@ impl HardwareLabEngine {
         scenario.powered_on = true;
         SlotValidationResult {
             ok: true,
-            message: format!(
-                "POWER ON! Monitor menyala & booting berhasil! Flag terbuka otomatis: {}",
-                scenario.flag
-            ),
-            intercom: scenario.intercom_complete.clone(),
+            message: if is_en {
+                format!(
+                    "POWER ON! System booted cleanly! Flag unlocked: {}",
+                    scenario.flag
+                )
+            } else {
+                format!(
+                    "POWER ON! Monitor menyala & booting berhasil! Flag terbuka otomatis: {}",
+                    scenario.flag
+                )
+            },
+            intercom: if is_en {
+                format!(
+                    "Mentor via Intercom: Brilliant! System online & POST passed! Flag {} unlocked automatically!",
+                    scenario.flag
+                )
+            } else {
+                scenario.intercom_complete.clone()
+            },
             ready_for_power: true,
             powered_on: true,
             unlocked_flag: Some(scenario.flag.clone()),

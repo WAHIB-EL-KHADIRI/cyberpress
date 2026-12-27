@@ -1,4 +1,5 @@
 import { computeStreakDays, toLocalIsoDate } from "./dashboard-view";
+import { getLang, t } from "./i18n";
 import { getRankTitle } from "./skill-tree";
 import type { UiStateSnapshot } from "./types";
 
@@ -8,11 +9,14 @@ export interface ProfileHandlers {
   onBackToDashboard: () => void;
 }
 
+let confirmWipePending = false;
+
 export function renderProfileView(
   container: HTMLElement,
   state: UiStateSnapshot,
   handlers: ProfileHandlers
 ): void {
+  const lang = getLang();
   const solvedFlags = new Set(state.progress.solved_flags);
   const solvedQuizzes = new Set(state.progress.solved_quizzes);
   const totalFlags = state.modules.reduce((acc, m) => acc + m.flags.length, 0);
@@ -24,14 +28,25 @@ export function renderProfileView(
     solvedFlags.has(id)
   );
   const checklist = [
-    { label: "Atur nama pembelajar untuk sertifikat", done: state.progress.learner_name.trim().length > 0 },
-    { label: "Jawab minimal 1 Kuis / Soal View Site dengan benar", done: solvedQuizzes.size + state.progress.solved_guided.length >= 1 },
-    { label: "Buka Flag pertama di Terminal / View Site WASM", done: solvedFlags.size >= 1 },
-    { label: "Rakit & Boot minimal 1 Lab 3D Cold Boot (7+3)", done: hwDone }
+    {
+      label: t("Set your learner name for your certificate", "Atur nama pembelajar untuk sertifikat"),
+      done: state.progress.learner_name.trim().length > 0
+    },
+    {
+      label: t("Solve at least 1 Quiz or Guided View Site Question", "Jawab minimal 1 Kuis / Soal View Site dengan benar"),
+      done: solvedQuizzes.size + state.progress.solved_guided.length >= 1
+    },
+    {
+      label: t("Unlock your first Flag in WASM Terminal / View Site", "Buka Flag pertama di Terminal / View Site WASM"),
+      done: solvedFlags.size >= 1
+    },
+    {
+      label: t("Assemble & Boot at least 1 Cold Boot 3D Lab (7+3)", "Rakit & Boot minimal 1 Lab 3D Cold Boot (7+3)"),
+      done: hwDone
+    }
   ];
   const readyPct = Math.round((checklist.filter((c) => c.done).length / checklist.length) * 100);
 
-  // 16-week (112 days) GitHub/TryHackMe activity heatmap
   const cells: string[] = [];
   const d = new Date();
   d.setDate(d.getDate() - 111);
@@ -39,24 +54,19 @@ export function renderProfileView(
     const iso = toLocalIsoDate(d);
     const cnt = state.progress.activity_dates[iso] ?? 0;
     const lvl = cnt === 0 ? 0 : cnt < 2 ? 1 : cnt < 5 ? 2 : 3;
-    cells.push(`<span class="hm-cell lvl-${lvl}" title="${iso}: ${cnt} aksi belajar"></span>`);
+    cells.push(`<span class="hm-cell lvl-${lvl}" title="${iso}: ${cnt} ${t("actions", "aksi belajar")}"></span>`);
     d.setDate(d.getDate() + 1);
   }
 
-  // Skill Matrix per Tier 1..6 + Hexagonal SVG Radar scores!
-  const axisLabels = [
-    "Fondasi & DNS",
-    "Linux & Python",
-    "Frontend & 3D",
-    "Rust & WASM",
-    "Cyber & SOC",
-    "AI & Arsitektur"
-  ];
+  const axisLabels =
+    lang === "en"
+      ? ["Foundations & DNS", "Linux & Python", "Frontend & 3D", "Rust & WASM", "Cyber & SOC", "AI & Systems"]
+      : ["Fondasi & DNS", "Linux & Python", "Frontend & 3D", "Rust & WASM", "Cyber & SOC", "AI & Arsitektur"];
   const tierPcts: number[] = [];
 
   const tierMatrixHtml = [1, 2, 3, 4, 5, 6]
-    .map((t) => {
-      const mods = state.modules.filter((m) => m.tier_num === t);
+    .map((tierN) => {
+      const mods = state.modules.filter((m) => m.tier_num === tierN);
       const tFlags = mods.reduce((a, m) => a + m.flags.length, 0);
       const tDone = mods.reduce(
         (a, m) => a + m.flags.filter((f) => solvedFlags.has(f.id)).length,
@@ -64,12 +74,12 @@ export function renderProfileView(
       );
       const tPct = tFlags > 0 ? Math.round((tDone / tFlags) * 100) : 0;
       tierPcts.push(Math.max(14, tPct));
-      const name = mods[0]?.tier ?? `Tingkat ${t}`;
+      const name = mods[0]?.tier ?? `${t("Tier", "Tingkat")} ${tierN}`;
       return `
         <div class="skill-row">
           <div class="skill-row-top">
             <span>${escapeHtml(name)}</span>
-            <strong>${tPct}% (${tDone}/${tFlags} Flag)</strong>
+            <strong>${tPct}% (${tDone}/${tFlags} ${t("Flags", "Flag")})</strong>
           </div>
           <div class="wm-track"><div class="wm-fill ${tPct === 100 ? "done" : ""}" style="width:${tPct}%"></div></div>
         </div>`;
@@ -91,7 +101,7 @@ export function renderProfileView(
     )
     .join("");
 
-  const todayDisplay = new Date().toLocaleDateString("id-ID", {
+  const todayDisplay = new Date().toLocaleDateString(lang === "en" ? "en-US" : "id-ID", {
     day: "numeric",
     month: "long",
     year: "numeric"
@@ -101,13 +111,13 @@ export function renderProfileView(
     <div class="profile-shell">
       <div class="profile-header">
         <div>
-          <span class="tier-kicker">PROFIL PEMBELAJAR, SKILL RADAR &amp; SERTIFIKAT v4.0</span>
+          <span class="tier-kicker">${t("LEARNER PROFILE, SKILL RADAR & CERTIFICATE v4.1", "PROFIL PEMBELAJAR, SKILL RADAR & SERTIFIKAT v4.1")}</span>
           <h1>${escapeHtml(state.progress.learner_name)} — <em>${escapeHtml(rank)}</em></h1>
-          <p class="article-subtitle">🔥 Streak ${streak} hari · ❄ ${state.progress.streak_freezes} Freeze · ${state.progress.xp} XP · ${solvedFlags.size}/43 Flag · ${solvedQuizzes.size + state.progress.solved_guided.length} Soal Tuntas</p>
+          <p class="article-subtitle">🔥 ${t("Streak", "Streak")} ${streak} ${t("days", "hari")} · ❄ ${state.progress.streak_freezes} Freeze · ${state.progress.xp} XP · ${solvedFlags.size}/43 ${t("Flags", "Flag")} · ${solvedQuizzes.size + state.progress.solved_guided.length} ${t("Solved", "Soal Tuntas")}</p>
         </div>
         <div class="profile-name-box">
-          <input type="text" id="prof-name-input" value="${escapeAttr(state.progress.learner_name)}" placeholder="Nama di sertifikat" maxlength="40" />
-          <button type="button" class="btn-primary" id="prof-save-name">SIMPAN NAMA</button>
+          <input type="text" id="prof-name-input" value="${escapeAttr(state.progress.learner_name)}" placeholder="${t("Name on certificate", "Nama di sertifikat")}" maxlength="40" />
+          <button type="button" class="btn-primary" id="prof-save-name">${t("SAVE NAME", "SIMPAN NAMA")}</button>
           <button type="button" class="btn-outline" id="prof-back">← DASHBOARD</button>
         </div>
       </div>
@@ -115,8 +125,8 @@ export function renderProfileView(
       <div class="profile-grid">
         <section class="side-card">
           <div class="side-card-head">
-            <span>KESIAPAN PROFIL</span>
-            <strong>${readyPct}% SIAP</strong>
+            <span>${t("PROFILE READINESS", "KESIAPAN PROFIL")}</span>
+            <strong>${readyPct}% ${t("READY", "SIAP")}</strong>
           </div>
           <div class="checklist-stack">
             ${checklist
@@ -132,25 +142,25 @@ export function renderProfileView(
 
         <section class="side-card">
           <div class="side-card-head">
-            <span>HEATMAP AKTIVITAS (16 MINGGU)</span>
-            <span>AUTO-SAVE LOKAL</span>
+            <span>${t("ACTIVITY HEATMAP (16 WEEKS)", "HEATMAP AKTIVITAS (16 MINGGU)")}</span>
+            <span>${t("LOCAL AUTO-SAVE", "AUTO-SAVE LOKAL")}</span>
           </div>
           <div class="hm-full-grid">${cells.join("")}</div>
           <div class="hm-legend">
-            <span>Sepi</span>
+            <span>${t("Less", "Sepi")}</span>
             <span class="hm-cell lvl-0"></span>
             <span class="hm-cell lvl-1"></span>
             <span class="hm-cell lvl-2"></span>
             <span class="hm-cell lvl-3"></span>
-            <span>Aktif</span>
+            <span>${t("More", "Aktif")}</span>
           </div>
         </section>
       </div>
 
       <section class="side-card">
         <div class="side-card-head">
-          <span>SKILL MATRIX RADAR HEKSAGONAL (6 PILAR KOMPETENSI)</span>
-          <span>KURIKULUM MODUL 0 — MODUL 20</span>
+          <span>${t("HEXAGONAL SKILL MATRIX RADAR (6 COMPETENCY PILLARS)", "SKILL MATRIX RADAR HEKSAGONAL (6 PILAR KOMPETENSI)")}</span>
+          <span>${t("CURRICULUM MODULE 0 — MODULE 20", "KURIKULUM MODUL 0 — MODUL 20")}</span>
         </div>
         <div class="radar-split">
           <div class="radar-svg-wrap">${radarSvg}</div>
@@ -160,25 +170,32 @@ export function renderProfileView(
 
       <section class="side-card">
         <div class="side-card-head">
-          <span>KOLEKSI BADGES (${state.badges.filter((b) => b.unlocked).length}/${state.badges.length})</span>
-          <span>BUKA DENGAN MENYELESAIKAN MODUL &amp; LAB 3D</span>
+          <span>${t("BADGE COLLECTION", "KOLEKSI BADGES")} (${state.badges.filter((b) => b.unlocked).length}/${state.badges.length})</span>
+          <span>${t("UNLOCK BY COMPLETING MODULES & 3D LABS", "BUKA DENGAN MENYELESAIKAN MODUL & LAB 3D")}</span>
         </div>
         <div class="badges-grid">${badgesHtml}</div>
       </section>
 
       <section class="cert-card">
         <div class="cert-border">
-          <div class="cert-kicker">SIBERPRESS EDITORIAL ACADEMY · RUST WASM v4.0 EDITION</div>
-          <h2 class="cert-title">Sertifikat <em>Penyelesaian</em></h2>
-          <p class="cert-sub">Diberikan sebagai bukti dedikasi belajar mandiri IT, Hardware 3D, Jaringan, Linux, Rust, &amp; Cybersecurity kepada:</p>
+          <div class="cert-kicker">SIBERPRESS OPEN-SOURCE ACADEMY · RUST WASM v4.1 EDITION</div>
+          <h2 class="cert-title">${lang === "en" ? "Certificate of <em>Completion</em>" : "Sertifikat <em>Penyelesaian</em>"}</h2>
+          <p class="cert-sub">${t(
+            "Awarded in recognition of self-directed hands-on mastery in IT, 3D Hardware, Networking, Linux, Rust & Cybersecurity to:",
+            "Diberikan sebagai bukti dedikasi belajar mandiri IT, Hardware 3D, Jaringan, Linux, Rust, & Cybersecurity kepada:"
+          )}</p>
           <div class="cert-name">${escapeHtml(state.progress.learner_name)}</div>
           <div class="cert-meta">
-            Peringkat: <strong>${escapeHtml(rank)}</strong> · Progres: <strong>${pct}%</strong> (${solvedFlags.size} Flag · ${state.progress.xp} XP) · Tanggal: ${escapeHtml(todayDisplay)}
+            ${t("Rank:", "Peringkat:")} <strong>${escapeHtml(rank)}</strong> · ${t("Progress:", "Progres:")} <strong>${pct}%</strong> (${solvedFlags.size} ${t("Flags", "Flag")} · ${state.progress.xp} XP) · ${t("Date:", "Tanggal:")} ${escapeHtml(todayDisplay)}
           </div>
           <div class="cert-actions">
-            <button type="button" class="btn-primary" id="btn-download-cert">UNDUH SERTIFIKAT (PNG)</button>
-            <button type="button" class="btn-outline accent-cobalt" id="btn-copy-badge">📋 SALIN EMBED BADGE PROFIL</button>
-            <button type="button" class="btn-outline danger" id="btn-wipe-progress">RESET SELURUH XP &amp; PROGRES</button>
+            <button type="button" class="btn-primary" id="btn-download-cert">${t("DOWNLOAD CERTIFICATE (PNG)", "UNDUH SERTIFIKAT (PNG)")}</button>
+            <button type="button" class="btn-outline accent-cobalt" id="btn-copy-badge">📋 ${t("COPY PROFILE BADGE MARKDOWN", "SALIN EMBED BADGE PROFIL")}</button>
+            <button type="button" class="btn-outline danger" id="btn-wipe-progress">${
+              confirmWipePending
+                ? t("⚠ CLICK AGAIN TO CONFIRM FULL RESET", "⚠ KLIK SEKALI LAGI UNTUK KONFIRMASI RESET")
+                : t("RESET ALL XP & PROGRESS", "RESET SELURUH XP & PROGRES")
+            }</button>
           </div>
           <div id="badge-copy-note" class="flag-mask" style="margin-top:8px;"></div>
         </div>
@@ -190,6 +207,12 @@ export function renderProfileView(
     const input = container.querySelector("#prof-name-input") as HTMLInputElement;
     if (input.value.trim()) handlers.onRename(input.value.trim());
   });
+  container.querySelector("#prof-name-input")?.addEventListener("keydown", (ev) => {
+    if ((ev as KeyboardEvent).key === "Enter") {
+      const input = ev.currentTarget as HTMLInputElement;
+      if (input.value.trim()) handlers.onRename(input.value.trim());
+    }
+  });
   container.querySelector("#prof-back")?.addEventListener("click", handlers.onBackToDashboard);
 
   container.querySelector("#btn-download-cert")?.addEventListener("click", () => {
@@ -197,20 +220,27 @@ export function renderProfileView(
   });
 
   container.querySelector("#btn-copy-badge")?.addEventListener("click", () => {
-    const md = `[![SiberPress v4.0](https://img.shields.io/badge/SiberPress-${encodeURIComponent(rank)}-${state.progress.xp}XP-004cff)](https://siberpress-lab.pages.dev)`;
+    const md = `[![SiberPress v4.1](https://img.shields.io/badge/SiberPress-${encodeURIComponent(rank)}-${state.progress.xp}XP-004cff)](https://siberpress-lab.pages.dev)`;
     try {
       void navigator.clipboard?.writeText(md);
     } catch {
       // ignore clipboard errors
     }
     const note = container.querySelector("#badge-copy-note");
-    if (note) note.textContent = `✓ Markdown badge tersalin: ${md}`;
+    if (note) note.textContent = `${t("✓ Markdown badge copied:", "✓ Markdown badge tersalin:")} ${md}`;
   });
 
   container.querySelector("#btn-wipe-progress")?.addEventListener("click", () => {
-    if (window.confirm("Yakin ingin mereset seluruh XP, Flag, Kuis, & Streak kembali ke 0?")) {
-      handlers.onResetAllProgress();
+    if (!confirmWipePending) {
+      confirmWipePending = true;
+      renderProfileView(container, state, handlers);
+      window.setTimeout(() => {
+        confirmWipePending = false;
+      }, 6000);
+      return;
     }
+    confirmWipePending = false;
+    handlers.onResetAllProgress();
   });
 }
 
@@ -268,6 +298,7 @@ function downloadCertificatePng(
   total: number,
   dateStr: string
 ): void {
+  const en = getLang() === "en";
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 760;
@@ -287,15 +318,21 @@ function downloadCertificatePng(
   ctx.textAlign = "center";
   ctx.fillStyle = "#ff5206";
   ctx.font = "600 18px monospace";
-  ctx.fillText("SIBERPRESS EDITORIAL ACADEMY · 21 MODUL · RUST WASM v4.0", 600, 130);
+  ctx.fillText("SIBERPRESS OPEN-SOURCE ACADEMY · 21 MODULES · RUST WASM v4.1", 600, 130);
 
   ctx.fillStyle = "#121118";
   ctx.font = "700 62px Georgia, serif";
-  ctx.fillText("Sertifikat Penyelesaian", 600, 220);
+  ctx.fillText(en ? "Certificate of Completion" : "Sertifikat Penyelesaian", 600, 220);
 
   ctx.fillStyle = "#4a4842";
   ctx.font = "22px Georgia, serif";
-  ctx.fillText("Diberikan kepada pembelajar mandiri IT, Hardware 3D, Jaringan, Rust & Cybersecurity:", 600, 290);
+  ctx.fillText(
+    en
+      ? "Awarded for hands-on mastery in IT, 3D Hardware, Networking, Rust & Cybersecurity:"
+      : "Diberikan kepada pembelajar mandiri IT, Hardware 3D, Jaringan, Rust & Cybersecurity:",
+    600,
+    290
+  );
 
   ctx.fillStyle = "#dd2c1e";
   ctx.font = "italic 700 68px Georgia, serif";
@@ -310,19 +347,19 @@ function downloadCertificatePng(
 
   ctx.fillStyle = "#121118";
   ctx.font = "600 22px monospace";
-  ctx.fillText(`PERINGKAT: ${rank.toUpperCase()}`, 600, 485);
+  ctx.fillText(`${en ? "RANK" : "PERINGKAT"}: ${rank.toUpperCase()}`, 600, 485);
 
   ctx.fillStyle = "#4a4842";
   ctx.font = "19px monospace";
-  ctx.fillText(`PROGRES: ${pct}% (${solved}/${total} FLAG · ${xp} XP) · ${dateStr}`, 600, 535);
+  ctx.fillText(`${en ? "PROGRESS" : "PROGRES"}: ${pct}% (${solved}/${total} FLAG · ${xp} XP) · ${dateStr}`, 600, 535);
 
   ctx.fillStyle = "#0d5921";
   ctx.font = "600 16px monospace";
-  ctx.fillText("VERIFIED LOCALLY BY SIBERPRESS RUST WASM ENGINE v4.0", 600, 650);
+  ctx.fillText("VERIFIED LOCALLY BY SIBERPRESS RUST WASM ENGINE v4.1 · MIT OPEN-SOURCE", 600, 650);
 
   const a = document.createElement("a");
   a.href = canvas.toDataURL("image/png");
-  a.download = `sertifikat-siberpress-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+  a.download = `siberpress-certificate-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
   a.click();
 }
 

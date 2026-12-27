@@ -1,4 +1,4 @@
-//! Pure-Rust interactive simulation engine for **SiberPress v4.0 — Ultimate Academy Edition**.
+//! Pure-Rust interactive simulation engine for **SiberPress v4.1 — Global Open-Source Bilingual Edition**.
 //! Compiles cleanly to native targets (`cargo test`) and to `wasm32-unknown-unknown`.
 
 pub mod academy;
@@ -25,8 +25,8 @@ use crate::hardware3d::{HardwareLabEngine, HardwareScenario, SlotValidationResul
 use crate::interactive_sites::{
     CryptoTransformResult, DnsQueryResult, EchoReply, ForensicsInspectResult, HttpSimResult,
     InteractiveSitesSnapshot, LanSimResult, MiniCodeResult, build_interactive_sites,
-    echo_tutor_reply, simulate_crypto_transform, simulate_dns_query, simulate_forensics_inspect,
-    simulate_http_request, simulate_lan_site, simulate_mini_code,
+    echo_tutor_reply_lang, simulate_crypto_transform, simulate_dns_query,
+    simulate_forensics_inspect, simulate_http_request, simulate_lan_site, simulate_mini_code,
 };
 use crate::labs::LabSubsystems;
 use crate::mentor::{
@@ -40,7 +40,7 @@ use crate::practice::{AgentChatReply, PracticeHubSnapshot, build_practice_hub, r
 use crate::shell::{CommandOutput, autocomplete_commands, execute_line};
 
 fn default_learner_name() -> String {
-    "Wwerss".to_string()
+    "Explorer".to_string()
 }
 
 fn default_streak_freezes() -> u32 {
@@ -113,6 +113,7 @@ pub struct LabSession {
     pub practice_hub: PracticeHubSnapshot,
     pub interactive_sites: InteractiveSitesSnapshot,
     pub progress: ProgressSnapshot,
+    pub lang: String,
 }
 
 impl Default for LabSession {
@@ -134,7 +135,24 @@ impl LabSession {
             practice_hub: build_practice_hub(),
             interactive_sites: build_interactive_sites(),
             progress: ProgressSnapshot::default(),
+            lang: "en".to_string(),
         }
+    }
+
+    pub fn set_language(&mut self, lang: &str) {
+        if lang.eq_ignore_ascii_case("id") {
+            self.lang = "id".to_string();
+        } else {
+            self.lang = "en".to_string();
+        }
+    }
+
+    pub fn is_en(&self) -> bool {
+        self.lang != "id"
+    }
+
+    pub fn reset_hardware_scenario(&mut self, scenario_id: &str) {
+        self.hardware.reset_scenario(scenario_id);
     }
 
     pub fn exec_command(&mut self, line: &str) -> CommandOutput {
@@ -465,7 +483,7 @@ impl LabSession {
         last_cmd: &str,
         last_out: &str,
     ) -> EchoReply {
-        echo_tutor_reply(
+        echo_tutor_reply_lang(
             &self.modules,
             &self.progress.solved_flags,
             module_id,
@@ -473,6 +491,7 @@ impl LabSession {
             user_prompt,
             last_cmd,
             last_out,
+            self.is_en(),
         )
     }
 
@@ -485,8 +504,17 @@ impl LabSession {
                 break;
             }
         }
+        let is_en = self.is_en();
         let Some((expected, hint, xp)) = found else {
-            return (false, format!("Soal '{qid}' tidak ditemukan."), 0);
+            return (
+                false,
+                if is_en {
+                    format!("Question '{qid}' not found.")
+                } else {
+                    format!("Soal '{qid}' tidak ditemukan.")
+                },
+                0,
+            );
         };
 
         if candidate.eq_ignore_ascii_case(&expected) {
@@ -496,17 +524,39 @@ impl LabSession {
             } else {
                 0
             };
-            (true, format!("✓ Jawaban Benar! ({expected})"), gained)
+            (
+                true,
+                if is_en {
+                    format!("✓ Correct! ({expected})")
+                } else {
+                    format!("✓ Jawaban Benar! ({expected})")
+                },
+                gained,
+            )
         } else {
-            (false, format!("Belum tepat. Petunjuk: {hint}"), 0)
+            (
+                false,
+                if is_en {
+                    "Not quite right — check the underscore format or click the lightbulb hint!"
+                        .to_string()
+                } else {
+                    format!("Belum tepat. Petunjuk: {hint}")
+                },
+                0,
+            )
         }
     }
 
     pub fn complete_recap_bonus(&mut self, tier_num: u8, score_pct: u32) -> (bool, String, u32) {
+        let is_en = self.is_en();
         if score_pct < 60 {
             return (
                 false,
-                format!("Skor Rewind Recap {score_pct}% — minimal 60% untuk klaim bonus XP!"),
+                if is_en {
+                    format!("Rewind Recap score {score_pct}% — score at least 60% to claim bonus XP!")
+                } else {
+                    format!("Skor Rewind Recap {score_pct}% — minimal 60% untuk klaim bonus XP!")
+                },
                 0,
             );
         }
@@ -519,7 +569,11 @@ impl LabSession {
         };
         (
             true,
-            format!("Topic Rewind Recap Tuntas ({score_pct}%)! Progres & streak terjaga!"),
+            if is_en {
+                format!("Topic Rewind Recap complete ({score_pct}%)! Progress & streak protected!")
+            } else {
+                format!("Topic Rewind Recap Tuntas ({score_pct}%)! Progres & streak terjaga!")
+            },
             gained,
         )
     }
@@ -715,36 +769,56 @@ impl LabSession {
             return self.award_flag(&id, &title, 100);
         }
 
+        let is_en = self.is_en();
         (
             false,
-            format!(
-                "Flag '{candidate}' belum cocok. Cek format `FLAG{{...}}`, buka Progressive Hints, atau tanya Echo Mentor!"
-            ),
+            if is_en {
+                format!(
+                    "Flag '{candidate}' didn't match. Check `FLAG{{...}}` format, open Progressive Hints, or ask Echo Mentor!"
+                )
+            } else {
+                format!(
+                    "Flag '{candidate}' belum cocok. Cek format `FLAG{{...}}`, buka Progressive Hints, atau tanya Echo Mentor!"
+                )
+            },
             0,
         )
     }
 
     fn award_flag(&mut self, id: &str, title: &str, xp: u32) -> (bool, String, u32) {
+        let is_en = self.is_en();
         if self.progress.solved_flags.insert(id.to_string()) {
             self.progress.xp += xp;
             (
                 true,
-                format!(
-                    "BENAR! Misi '{title}' selesai (+{xp} XP). Total XP: {}",
-                    self.progress.xp
-                ),
+                if is_en {
+                    format!(
+                        "CORRECT! Mission '{title}' completed (+{xp} XP). Total XP: {}",
+                        self.progress.xp
+                    )
+                } else {
+                    format!(
+                        "BENAR! Misi '{title}' selesai (+{xp} XP). Total XP: {}",
+                        self.progress.xp
+                    )
+                },
                 xp,
             )
         } else {
             (
                 true,
-                format!("Misi '{title}' sudah pernah kamu selesaikan sebelumnya!"),
+                if is_en {
+                    format!("Mission '{title}' was already completed!")
+                } else {
+                    format!("Misi '{title}' sudah pernah kamu selesaikan sebelumnya!")
+                },
                 0,
             )
         }
     }
 
     pub fn answer_quiz(&mut self, quiz_id: &str, selected_index: usize) -> (bool, String, u32) {
+        let is_en = self.is_en();
         for module in &self.modules {
             for q in &module.quizzes {
                 if q.id == quiz_id {
@@ -755,17 +829,38 @@ impl LabSession {
                         } else {
                             0
                         };
-                        return (true, format!("Benar! {}", q.explanation), gained);
+                        return (
+                            true,
+                            if is_en {
+                                "Correct! Great understanding of this concept.".to_string()
+                            } else {
+                                format!("Benar! {}", q.explanation)
+                            },
+                            gained,
+                        );
                     }
                     return (
                         false,
-                        format!("Belum tepat — coba baca lagi analoginya! {}", q.explanation),
+                        if is_en {
+                            "Not quite — revisit the analogy & table in Task 1 and try again!"
+                                .to_string()
+                        } else {
+                            format!("Belum tepat — coba baca lagi analoginya! {}", q.explanation)
+                        },
                         0,
                     );
                 }
             }
         }
-        (false, format!("Kuis '{quiz_id}' tidak ditemukan."), 0)
+        (
+            false,
+            if is_en {
+                format!("Quiz '{quiz_id}' not found.")
+            } else {
+                format!("Kuis '{quiz_id}' tidak ditemukan.")
+            },
+            0,
+        )
     }
 
     pub fn install_hardware_part(
@@ -774,11 +869,14 @@ impl LabSession {
         slot_id: &str,
         part_id: &str,
     ) -> SlotValidationResult {
-        self.hardware.install_part(scenario_id, slot_id, part_id)
+        let is_en = self.is_en();
+        self.hardware
+            .install_part_lang(scenario_id, slot_id, part_id, is_en)
     }
 
     pub fn power_on_hardware(&mut self, scenario_id: &str) -> SlotValidationResult {
-        let res = self.hardware.power_on(scenario_id);
+        let is_en = self.is_en();
+        let res = self.hardware.power_on_lang(scenario_id, is_en);
         if let Some(flag) = &res.unlocked_flag {
             let _ = self.submit_flag(flag);
         }
@@ -851,5 +949,32 @@ mod tests {
 
         let echo = s.run_echo_tutor("modul-1", "soc", "Saya mentok!", "", "");
         assert!(echo.persona_name.contains("SOC"));
+    }
+
+    #[test]
+    fn bilingual_en_id_and_hardware_reset_work() {
+        let mut s = LabSession::new();
+        assert!(s.is_en());
+        assert_eq!(s.progress.learner_name, "Explorer");
+
+        let en_reply = s.run_echo_tutor("modul-1", "santai", "I'm stuck!", "", "");
+        assert!(en_reply.persona_name.contains("Friendly"));
+
+        s.set_language("id");
+        assert!(!s.is_en());
+        let id_reply = s.run_echo_tutor("modul-1", "santai", "Saya mentok!", "", "");
+        assert!(id_reply.persona_name.contains("Santai"));
+
+        let res = s.install_hardware_part("pc-desktop", "slot-cpu", "cpu-ryzen");
+        assert!(res.ok);
+        s.reset_hardware_scenario("pc-desktop");
+        let pc = s
+            .hardware
+            .list_scenarios()
+            .iter()
+            .find(|sc| sc.id == "pc-desktop")
+            .unwrap();
+        assert!(pc.slots.iter().all(|sl| sl.installed_part.is_none()));
+        assert!(!pc.powered_on);
     }
 }

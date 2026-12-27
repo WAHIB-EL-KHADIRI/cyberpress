@@ -1,3 +1,4 @@
+import { getLang, preserveFocusAfter, t } from "./i18n";
 import { sfx } from "./sfx";
 import type {
   CryptoTransformResult,
@@ -20,31 +21,25 @@ export type ViewSiteKind =
   | "site-crypto";
 
 export interface ViewSitesUiState {
-  // DNS site
   dnsType: string;
   dnsSub: string;
   dnsResult: DnsQueryResult | null;
-  // HTTP site
   httpMethod: string;
   httpPath: string;
   httpHeaderKey: string;
   httpHeaderVal: string;
   httpCookie: string;
   httpResult: HttpSimResult | null;
-  // LAN site
   lanMode: "star" | "bus" | "ring" | "wifi" | "ping";
   lanBroken: boolean;
   lanTarget: string;
   lanResult: LanSimResult | null;
-  // Forensics site
   forenFile: string;
   forenResult: ForensicsInspectResult | null;
-  // Phishing site
   phishCaseId: string;
   phishActiveCallout: number;
   phishInspected: Record<number, boolean>;
   phishMsg: string | null;
-  // Crypto & Code Runner site
   cryptoTab: "crypto" | "code";
   cryptoMode: string;
   cryptoText: string;
@@ -82,7 +77,8 @@ export function createInitialViewSitesState(): ViewSitesUiState {
     cryptoShift: 3,
     cryptoResult: null,
     codeLang: "python",
-    codeSource: '# Mini Proyek Python Cybersecurity\ntarget = "siberpress.lab"\nprint("Memindai target legal: " + target)\nprint("Status koneksi: AMAN")',
+    codeSource:
+      '# Mini Cybersecurity Python Script\ntarget = "siberpress.lab"\nprint("Scanning authorized target: " + target)\nprint("Connection status: SAFE")',
     codeResult: null
   };
 }
@@ -90,17 +86,17 @@ export function createInitialViewSitesState(): ViewSitesUiState {
 export function getViewSiteMeta(kind: ViewSiteKind): { icon: string; label: string } {
   switch (kind) {
     case "site-dns":
-      return { icon: "🌐", label: "Cara Kerja DNS" };
+      return { icon: "🌐", label: t("How DNS Works", "Cara Kerja DNS") };
     case "site-http":
-      return { icon: "🌍", label: "Cara Kerja HTTP" };
+      return { icon: "🌍", label: t("How HTTP Works", "Cara Kerja HTTP") };
     case "site-lan":
-      return { icon: "📡", label: "Topologi LAN & Ping" };
+      return { icon: "📡", label: t("LAN Topologies & Ping", "Topologi LAN & Ping") };
     case "site-forensics":
-      return { icon: "🧪", label: "Forensik EXIF/GPS" };
+      return { icon: "🧪", label: t("Forensics EXIF/GPS", "Forensik EXIF/GPS") };
     case "site-phishing":
-      return { icon: "🔍", label: "Inspektor Phishing" };
+      return { icon: "🔍", label: t("Phishing Inspector", "Inspektor Phishing") };
     case "site-crypto":
-      return { icon: "🔐", label: "Kripto & Code Runner" };
+      return { icon: "🔐", label: t("Crypto & Code Runner", "Kripto & Code Runner") };
   }
 }
 
@@ -114,19 +110,21 @@ export function renderInteractiveViewSite(
   onSubmitFlag: (flag: string) => SimpleFeedback,
   onUiChange: () => void
 ): void {
-  if (kind === "site-dns") {
-    renderDnsSite(container, ui, bridge, onFlagEvent, onUiChange);
-  } else if (kind === "site-http") {
-    renderHttpSite(container, ui, bridge, onFlagEvent, onUiChange);
-  } else if (kind === "site-lan") {
-    renderLanSite(container, ui, bridge, onFlagEvent, onUiChange);
-  } else if (kind === "site-forensics") {
-    renderForensicsSite(container, ui, bridge, onFlagEvent, onUiChange);
-  } else if (kind === "site-phishing") {
-    renderPhishingSite(container, state, ui, onSubmitFlag, onUiChange);
-  } else {
-    renderCryptoCodeSite(container, ui, bridge, onFlagEvent, onUiChange);
-  }
+  preserveFocusAfter(container, () => {
+    if (kind === "site-dns") {
+      renderDnsSite(container, ui, bridge, onFlagEvent, onUiChange);
+    } else if (kind === "site-http") {
+      renderHttpSite(container, ui, bridge, onFlagEvent, onUiChange);
+    } else if (kind === "site-lan") {
+      renderLanSite(container, ui, bridge, onFlagEvent, onUiChange);
+    } else if (kind === "site-forensics") {
+      renderForensicsSite(container, ui, bridge, onFlagEvent, onUiChange);
+    } else if (kind === "site-phishing") {
+      renderPhishingSite(container, state, ui, onSubmitFlag, onUiChange);
+    } else {
+      renderCryptoCodeSite(container, ui, bridge, onFlagEvent, onUiChange);
+    }
+  });
 }
 
 function renderDnsSite(
@@ -142,7 +140,7 @@ function renderDnsSite(
       <div class="ma-head">
         <div>
           <span class="ma-kicker">INTERACTIVE VIEW SITE · HOW DNS WORKS (RUST WASM)</span>
-          <h3>🌐 Cara Kerja DNS &amp; <em>CLI-Bridge Mirror</em></h3>
+          <h3>🌐 ${t("How DNS Works &amp; <em>CLI-Bridge Mirror</em>", "Cara Kerja DNS &amp; <em>CLI-Bridge Mirror</em>")}</h3>
         </div>
         <div class="ma-chips">
           <button type="button" class="ma-chip" data-dns-preset="CNAME|shop">CNAME shop</button>
@@ -155,19 +153,19 @@ function renderDnsSite(
       <form class="vs-query-bar" id="vs-dns-form">
         <select id="vs-dns-type">
           ${["A", "AAAA", "CNAME", "MX", "TXT"]
-            .map((t) => `<option value="${t}" ${ui.dnsType === t ? "selected" : ""}>${t}</option>`)
+            .map((tp) => `<option value="${tp}" ${ui.dnsType === tp ? "selected" : ""}>${tp}</option>`)
             .join("")}
         </select>
-        <input type="text" id="vs-dns-sub" value="${escapeAttr(ui.dnsSub)}" placeholder="subdomain (cth: shop, www, @)" />
+        <input type="text" id="vs-dns-sub" value="${escapeAttr(ui.dnsSub)}" placeholder="${t("subdomain (e.g. shop, www, @)", "subdomain (cth: shop, www, @)")}" />
         <span class="vs-domain-pill">.siberpress.lab</span>
-        <button type="submit" class="ma-claim-btn">Kirim Permintaan DNS ▶</button>
+        <button type="submit" class="ma-claim-btn">${t("Send DNS Query ▶", "Kirim Permintaan DNS ▶")}</button>
       </form>
 
       ${
         res
           ? `
             <div class="vs-cli-mirror">
-              <div class="vs-cli-head">💻 PREVIEW PERINTAH TERMINAL ASLI (CLI MIRROR)</div>
+              <div class="vs-cli-head">💻 ${t("REAL TERMINAL COMMAND PREVIEW (CLI MIRROR)", "PREVIEW PERINTAH TERMINAL ASLI (CLI MIRROR)")}</div>
               <div><code>$ ${escapeHtml(res.cli_nslookup)}</code></div>
               <div><code>$ ${escapeHtml(res.cli_dig)}</code></div>
             </div>
@@ -187,14 +185,17 @@ function renderDnsSite(
 
             <div class="ma-card">
               <div class="ma-card-top">
-                <strong>HASIL RECORD DNS (${escapeHtml(res.fqdn)})</strong>
+                <strong>${t("DNS RECORD RESULT", "HASIL RECORD DNS")} (${escapeHtml(res.fqdn)})</strong>
                 <span class="ma-verdict clean">${escapeHtml(res.record_type)}</span>
               </div>
               <div class="ma-banner">${res.answers.map((a) => `<div><code>${escapeHtml(a)}</code></div>`).join("")}</div>
               <div class="ma-note">${escapeHtml(res.explanation)}</div>
-              ${res.unlocked_flag ? `<div class="agent-flag-pill">🏆 Flag Terbuka Otomatis: <code>${escapeHtml(res.unlocked_flag)}</code></div>` : ""}
+              ${res.unlocked_flag ? `<div class="agent-flag-pill">🏆 ${t("Flag Auto-Unlocked:", "Flag Terbuka Otomatis:")} <code>${escapeHtml(res.unlocked_flag)}</code></div>` : ""}
             </div>`
-          : `<div class="ma-empty">Pilih tipe record (A / AAAA / CNAME / MX / TXT) dan isi subdomain, lalu klik <strong>Kirim Permintaan DNS</strong> untuk melihat alur hop DNS &amp; perintah terminal aslinya!</div>`
+          : `<div class="ma-empty">${t(
+              "Choose a record type (A / AAAA / CNAME / MX / TXT) and enter a subdomain, then click <strong>Send DNS Query</strong> to watch DNS hops &amp; real terminal commands!",
+              "Pilih tipe record (A / AAAA / CNAME / MX / TXT) dan isi subdomain, lalu klik <strong>Kirim Permintaan DNS</strong> untuk melihat alur hop DNS &amp; perintah terminal aslinya!"
+            )}</div>`
       }
     </div>
   `;
@@ -210,8 +211,8 @@ function renderDnsSite(
 
   container.querySelectorAll<HTMLButtonElement>("[data-dns-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const [t, s] = (btn.dataset.dnsPreset ?? "A|www").split("|");
-      ui.dnsType = t ?? "A";
+      const [tp, s] = (btn.dataset.dnsPreset ?? "A|www").split("|");
+      ui.dnsType = tp ?? "A";
       ui.dnsSub = s ?? "";
       run();
     });
@@ -243,7 +244,7 @@ function renderHttpSite(
           <h3>🌍 Mini-Browser &amp; <em>HTTP Request Builder</em></h3>
         </div>
         <div class="ma-chips">
-          <button type="button" class="ma-chip" data-http-preset="GET|/login|">GET /</button>
+          <button type="button" class="ma-chip" data-http-preset="GET|/|">GET /</button>
           <button type="button" class="ma-chip" data-http-preset="POST|/login|">POST /login (Set-Cookie)</button>
           <button type="button" class="ma-chip" data-http-preset="GET|/admin|">GET /admin (403)</button>
           <button type="button" class="ma-chip" data-http-preset="GET|/admin|role=admin">GET /admin + Cookie</button>
@@ -260,12 +261,12 @@ function renderHttpSite(
           </select>
           <span class="vs-domain-pill">https://siberpress.lab</span>
           <input type="text" id="vs-http-path" value="${escapeAttr(ui.httpPath)}" placeholder="/admin" />
-          <button type="submit" class="ma-claim-btn">Kirim Request ▶</button>
+          <button type="submit" class="ma-claim-btn">${t("Send Request ▶", "Kirim Request ▶")}</button>
         </div>
         <div class="vs-http-extras">
-          <input type="text" id="vs-http-cookie" value="${escapeAttr(ui.httpCookie)}" placeholder="Cookie header (cth: role=admin)" />
-          <input type="text" id="vs-http-hkey" value="${escapeAttr(ui.httpHeaderKey)}" placeholder="Custom Header Key (opsional)" />
-          <input type="text" id="vs-http-hval" value="${escapeAttr(ui.httpHeaderVal)}" placeholder="Custom Header Value" />
+          <input type="text" id="vs-http-cookie" value="${escapeAttr(ui.httpCookie)}" placeholder="${t("Cookie header (e.g. role=admin)", "Cookie header (cth: role=admin)")}" />
+          <input type="text" id="vs-http-hkey" value="${escapeAttr(ui.httpHeaderKey)}" placeholder="${t("Custom Header Key (optional)", "Custom Header Key (opsional)")}" />
+          <input type="text" id="vs-http-hval" value="${escapeAttr(ui.httpHeaderVal)}" placeholder="${t("Custom Header Value", "Custom Header Value")}" />
         </div>
       </form>
 
@@ -273,7 +274,7 @@ function renderHttpSite(
         res
           ? `
             <div class="vs-cli-mirror">
-              <div class="vs-cli-head">💻 PREVIEW PERINTAH CURL ASLI</div>
+              <div class="vs-cli-head">💻 ${t("REAL CURL COMMAND PREVIEW", "PREVIEW PERINTAH CURL ASLI")}</div>
               <div><code>$ ${escapeHtml(res.cli_curl)}</code></div>
             </div>
 
@@ -292,12 +293,15 @@ function renderHttpSite(
             </div>
 
             <div class="ma-card">
-              <div class="ma-card-top"><strong>🛡 SECURITY HEADERS AKTIF</strong></div>
+              <div class="ma-card-top"><strong>🛡 ${t("ACTIVE SECURITY HEADERS", "SECURITY HEADERS AKTIF")}</strong></div>
               <div class="tag-mini-row">${res.security_headers.map((h) => `<span>${escapeHtml(h.split(":")[0])}</span>`).join("")}</div>
               <div class="ma-note">${escapeHtml(res.body_preview)}</div>
-              ${res.unlocked_flag ? `<div class="agent-flag-pill">🏆 Flag Terbuka Otomatis: <code>${escapeHtml(res.unlocked_flag)}</code></div>` : ""}
+              ${res.unlocked_flag ? `<div class="agent-flag-pill">🏆 ${t("Flag Auto-Unlocked:", "Flag Terbuka Otomatis:")} <code>${escapeHtml(res.unlocked_flag)}</code></div>` : ""}
             </div>`
-          : `<div class="ma-empty">Pilih preset di kanan atas atau ketik endpoint seperti <code>/admin</code> dan <code>Cookie: role=admin</code> untuk melihat Raw HTTP Request, Status Code, &amp; perintah <code>curl</code>!</div>`
+          : `<div class="ma-empty">${t(
+              "Pick a preset above or send a request like <code>GET /admin</code> with <code>Cookie: role=admin</code> to inspect Raw HTTP, Status Codes &amp; <code>curl</code>!",
+              "Pilih preset di kanan atas atau ketik endpoint seperti <code>/admin</code> dan <code>Cookie: role=admin</code> untuk melihat Raw HTTP Request, Status Code, &amp; perintah <code>curl</code>!"
+            )}</div>`
       }
     </div>
   `;
@@ -322,7 +326,7 @@ function renderHttpSite(
     btn.addEventListener("click", () => {
       const [m, p, c] = (btn.dataset.httpPreset ?? "GET|/|").split("|");
       ui.httpMethod = m ?? "GET";
-      ui.httpPath = p === "/login" && m === "GET" ? "/" : p ?? "/";
+      ui.httpPath = p ?? "/";
       ui.httpCookie = c ?? "";
       run();
     });
@@ -348,13 +352,20 @@ function renderLanSite(
 ): void {
   const res = ui.lanResult ?? bridge.runLanSite(ui.lanMode, ui.lanBroken, ui.lanTarget);
   const svgDiagram = renderLanTopologySvg(ui.lanMode, ui.lanBroken);
+  const isBadBadge =
+    res.status_badge.includes("MATI") ||
+    res.status_badge.includes("TERPUTUS") ||
+    res.status_badge.includes("TERBLOKIR") ||
+    res.status_badge.includes("DOWN") ||
+    res.status_badge.includes("BROKEN") ||
+    res.status_badge.includes("BLOCKED");
 
   container.innerHTML = `
     <div class="miniapp-wrap vs-wrap">
       <div class="ma-head">
         <div>
           <span class="ma-kicker">INTERACTIVE VIEW SITE · LAN TOPOLOGIES, HOTEL WI-FI &amp; PING</span>
-          <h3>📡 Topologi LAN, MAC Spoofing &amp; <em>Network Ping</em></h3>
+          <h3>📡 ${t("LAN Topologies, MAC Spoofing &amp; <em>Network Ping</em>", "Topologi LAN, MAC Spoofing &amp; <em>Network Ping</em>")}</h3>
         </div>
         <div class="ma-subtabs">
           <button type="button" class="ma-tab ${ui.lanMode === "star" ? "active" : ""}" data-lan="star">⭐ Star</button>
@@ -370,14 +381,14 @@ function renderLanSite(
           ? `<div class="vs-lan-visual">
                ${svgDiagram}
                <div class="vs-lan-ctrls">
-                 <button type="button" class="ma-chip ${ui.lanBroken ? "danger-chip active" : "danger-chip"}" id="btn-lan-break">
-                   ${ui.lanBroken ? "🔧 SAMBUNG KEMBALI KABEL" : "✂ PUTUS 1 KABEL (UJI KETAHANAN!)"}
+                 <button type="button" class="ma-chip danger-chip ${ui.lanBroken ? "active" : ""}" id="btn-lan-break">
+                   ${ui.lanBroken ? t("🔧 RECONNECT CABLE", "🔧 SAMBUNG KEMBALI KABEL") : t("✂ CUT 1 CABLE (TEST FAULT TOLERANCE!)", "✂ PUTUS 1 KABEL (UJI KETAHANAN!)")}
                  </button>
                </div>
              </div>`
           : `<form class="vs-query-bar" id="vs-lan-form">
-               <input type="text" id="vs-lan-target" value="${escapeAttr(ui.lanTarget)}" placeholder="${ui.lanMode === "wifi" ? "MAC Address (VIP: AA:BB:CC:11:22:33)" : "Target IP (cth: 8.8.8.8)"}" />
-               <button type="submit" class="ma-claim-btn">${ui.lanMode === "wifi" ? "Sambungkan Wi-Fi ▶" : "Send Ping Request ▶"}</button>
+               <input type="text" id="vs-lan-target" value="${escapeAttr(ui.lanTarget)}" placeholder="${ui.lanMode === "wifi" ? "MAC Address (VIP: AA:BB:CC:11:22:33)" : t("Target IP (e.g. 8.8.8.8)", "Target IP (cth: 8.8.8.8)")}" />
+               <button type="submit" class="ma-claim-btn">${ui.lanMode === "wifi" ? t("Connect Wi-Fi ▶", "Sambungkan Wi-Fi ▶") : "Send Ping Request ▶"}</button>
              </form>`
       }
 
@@ -389,11 +400,11 @@ function renderLanSite(
       <div class="ma-card">
         <div class="ma-card-top">
           <strong>${escapeHtml(res.title)}</strong>
-          <span class="ma-verdict ${res.status_badge.includes("MATI") || res.status_badge.includes("TERPUTUS") || res.status_badge.includes("TERBLOKIR") ? "bad" : "clean"}">${escapeHtml(res.status_badge)}</span>
+          <span class="ma-verdict ${isBadBadge ? "bad" : "clean"}">${escapeHtml(res.status_badge)}</span>
         </div>
         <div class="ma-banner">${res.packets_log.map((l) => `<div><code>${escapeHtml(l)}</code></div>`).join("")}</div>
         <div class="ma-note">${escapeHtml(res.explanation)}</div>
-        ${res.unlocked_flag ? `<div class="agent-flag-pill">🏆 Flag Terbuka Otomatis: <code>${escapeHtml(res.unlocked_flag)}</code></div>` : ""}
+        ${res.unlocked_flag ? `<div class="agent-flag-pill">🏆 ${t("Flag Auto-Unlocked:", "Flag Terbuka Otomatis:")} <code>${escapeHtml(res.unlocked_flag)}</code></div>` : ""}
       </div>
     </div>
   `;
@@ -445,14 +456,17 @@ function renderLanTopologySvg(mode: string, broken: boolean): string {
           <text x="${x}" y="28" fill="#f4f2e6" font-size="10" font-family="monospace" text-anchor="middle">PC-${i + 1}</text>`
         )
         .join("")}
-      <text x="230" y="110" fill="#94a3b8" font-size="10.5" font-family="monospace" text-anchor="middle">TOPOLOGI BUS — ${broken ? "BACKBONE PUTUS: SEMUA PC MATI!" : "1 KABEL TULANG PUNGGUNG BERSAMA"}</text>
+      <text x="230" y="110" fill="#94a3b8" font-size="10.5" font-family="monospace" text-anchor="middle">${t(
+        broken ? "BUS TOPOLOGY — BACKBONE CUT: ALL PCs OFFLINE!" : "BUS TOPOLOGY — SINGLE SHARED BACKBONE CABLE",
+        broken ? "TOPOLOGI BUS — BACKBONE PUTUS: SEMUA PC MATI!" : "TOPOLOGI BUS — 1 KABEL TULANG PUNGGUNG BERSAMA"
+      )}</text>
     </svg>`;
   }
   if (mode === "ring") {
     const c = broken ? deadCol : okCol;
     return `<svg viewBox="0 0 460 130" class="vs-lan-svg">
       <ellipse cx="230" cy="60" rx="140" ry="38" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="${broken ? "10 6" : ""}" />
-      ${broken ? `<text x="230" y="26" fill="#ef4444" font-size="16" text-anchor="middle">✂ PUTUS</text>` : ""}
+      ${broken ? `<text x="230" y="26" fill="#ef4444" font-size="16" text-anchor="middle">✂ ${t("CUT", "PUTUS")}</text>` : ""}
       ${[
         [90, 60, "PC-1"],
         [230, 98, "PC-2"],
@@ -500,11 +514,14 @@ function renderForensicsSite(
       <div class="ma-head">
         <div>
           <span class="ma-kicker">INTERACTIVE VIEW SITE · DIGITAL FORENSICS (PDFINFO &amp; EXIFTOOL)</span>
-          <h3>🧪 Lab Forensik Metadata &amp; <em>Pelacak GPS EXIF</em></h3>
+          <h3>🧪 ${t("Metadata Forensics &amp; <em>EXIF GPS Tracker</em>", "Lab Forensik Metadata &amp; <em>Pelacak GPS EXIF</em>")}</h3>
         </div>
       </div>
 
-      <div class="ma-note"><strong>Kasus:</strong> Kucing maskot lab diculik! Klik berkas barang bukti di bawah untuk menjalankan <code>pdfinfo</code>, <code>exiftool</code>, &amp; verifikasi hash SHA-256 tanpa merusak Chain of Custody!</div>
+      <div class="ma-note"><strong>${t("Case:", "Kasus:")}</strong> ${t(
+        "The lab's mascot cat has been catnapped! Click each exhibit file below to run <code>pdfinfo</code>, <code>exiftool</code> &amp; SHA-256 verification with intact Chain of Custody!",
+        "Kucing maskot lab diculik! Klik berkas barang bukti di bawah untuk menjalankan <code>pdfinfo</code>, <code>exiftool</code>, &amp; verifikasi hash SHA-256 tanpa merusak Chain of Custody!"
+      )}</div>
 
       <div class="ma-sample-tabs">
         ${["ransom-letter.pdf", "bukti-foto.jpg", "catatan-rahasia.zip"]
@@ -515,13 +532,13 @@ function renderForensicsSite(
       </div>
 
       <div class="vs-cli-mirror">
-        <div class="vs-cli-head">💻 TERMINAL FORENSIK (macOS/LINUX STYLE)</div>
+        <div class="vs-cli-head">💻 ${t("FORENSICS TERMINAL (READ-ONLY)", "TERMINAL FORENSIK (macOS/LINUX STYLE)")}</div>
         <div><code>$ ${escapeHtml(res.cli_cmd)}</code></div>
         <pre class="trace-json" style="margin-top:6px;">${escapeHtml(res.terminal_output)}</pre>
       </div>
 
       <div class="ma-card">
-        <div class="ma-card-top"><strong>TABEL METADATA &amp; HASH</strong><span class="ma-pill">READ-ONLY VERIFIED</span></div>
+        <div class="ma-card-top"><strong>${t("METADATA &amp; HASH TABLE", "TABEL METADATA &amp; HASH")}</strong><span class="ma-pill">READ-ONLY VERIFIED</span></div>
         <div class="vs-meta-grid">
           ${res.metadata_pairs
             .map(([k, v]) => `<div><span>${escapeHtml(k)}</span><code>${escapeHtml(v)}</code></div>`)
@@ -530,12 +547,12 @@ function renderForensicsSite(
         ${
           res.gps_coords
             ? `<div class="vs-gps-box">
-                 <strong>📍 PIN KOORDINAT GPS TERDETEKSI: ${escapeHtml(res.gps_coords)}</strong>
+                 <strong>📍 ${t("GPS COORDINATES DETECTED:", "PIN KOORDINAT GPS TERDETEKSI:")} ${escapeHtml(res.gps_coords)}</strong>
                  <div>${escapeHtml(res.gps_location ?? "")}</div>
                </div>`
             : ""
         }
-        ${res.unlocked_flag ? `<div class="agent-flag-pill">🏆 Flag Terbuka Otomatis: <code>${escapeHtml(res.unlocked_flag)}</code></div>` : ""}
+        ${res.unlocked_flag ? `<div class="agent-flag-pill">🏆 ${t("Flag Auto-Unlocked:", "Flag Terbuka Otomatis:")} <code>${escapeHtml(res.unlocked_flag)}</code></div>` : ""}
       </div>
     </div>
   `;
@@ -570,12 +587,12 @@ function renderPhishingSite(
       <div class="ma-head">
         <div>
           <span class="ma-kicker">INTERACTIVE VIEW SITE · PHISHING EMAILS IN ACTION</span>
-          <h3>🔍 Inspektor Phishing Ber-Callout <em>(1) (2) (3)</em></h3>
+          <h3>🔍 ${t("Phishing Inspector with Callouts <em>(1) (2) (3)</em>", "Inspektor Phishing Ber-Callout <em>(1) (2) (3)</em>")}</h3>
         </div>
         <div class="ma-chips">
           ${cases
             .map(
-              (c, i) => `<button type="button" class="ma-chip ${c.id === active.id ? "active" : ""}" data-pcase="${c.id}">Kasus ${i + 1}</button>`
+              (c, i) => `<button type="button" class="ma-chip ${c.id === active.id ? "active" : ""}" data-pcase="${c.id}">${t("Case", "Kasus")} ${i + 1}</button>`
             )
             .join("")}
         </div>
@@ -600,28 +617,35 @@ function renderPhishingSite(
           ${active.body_lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}
         </div>
         <div class="vs-email-attach">
-          <span>📎 Lampiran: <code>${escapeHtml(active.attachment)}</code></span>
+          <span>📎 ${t("Attachment:", "Lampiran:")} <code>${escapeHtml(active.attachment)}</code></span>
           <button type="button" class="vs-callout-dot ${ui.phishActiveCallout === 3 ? "active" : ""}" data-pdot="3">3</button>
         </div>
       </div>
 
       <div class="ma-card vs-callout-detail">
         <div class="ma-card-top">
-          <strong>🟡 TEMUAN CALLOUT (${curCallout.num}) · ${escapeHtml(curCallout.zone)}</strong>
+          <strong>🟡 ${t("CALLOUT FINDING", "TEMUAN CALLOUT")} (${curCallout.num}) · ${escapeHtml(curCallout.zone)}</strong>
           <span class="ma-verdict bad">${escapeHtml(curCallout.title)}</span>
         </div>
         <div class="ma-note">${escapeHtml(curCallout.detail)}</div>
       </div>
 
       <div class="ma-card">
-        <div class="ma-card-top"><strong>CHECKLIST TEKNIK PHISHING TERDETEKSI</strong></div>
-        <ul class="ma-man-list">${active.techniques.map((t) => `<li>⚠ ${escapeHtml(t)}</li>`).join("")}</ul>
+        <div class="ma-card-top"><strong>${t("DETECTED PHISHING TECHNIQUES", "CHECKLIST TEKNIK PHISHING TERDETEKSI")}</strong></div>
+        <ul class="ma-man-list">${active.techniques.map((tech) => `<li>⚠ ${escapeHtml(tech)}</li>`).join("")}</ul>
       </div>
 
       <div class="ma-mission-bar">
-        <div>Klik semua <strong>3 lingkaran kuning (1)(2)(3)</strong> di atas email untuk membedah red flag, lalu klaim Flag Phishing!</div>
+        <div>${t(
+          "Click all <strong>3 yellow callouts (1)(2)(3)</strong> on the email to analyze every red flag, then claim the Phishing Flag!",
+          "Klik semua <strong>3 lingkaran kuning (1)(2)(3)</strong> di atas email untuk membedah red flag, lalu klaim Flag Phishing!"
+        )}</div>
         <button type="button" class="ma-claim-btn" id="btn-claim-phish">
-          ${allSeen ? "🏆 KLAIM FLAG PHISHING" : `🔎 BUKA (${Object.keys(ui.phishInspected).length}/3) & KLAIM`}
+          ${
+            allSeen
+              ? t("🏆 CLAIM PHISHING FLAG", "🏆 KLAIM FLAG PHISHING")
+              : `🔎 ${t("INSPECT", "BUKA")} (${Object.keys(ui.phishInspected).length}/3) & ${t("CLAIM", "KLAIM")}`
+          }
         </button>
       </div>
       ${ui.phishMsg ? `<div class="ma-feedback">${escapeHtml(ui.phishMsg)}</div>` : ""}
@@ -678,25 +702,25 @@ function renderCryptoCodeSite(
               <option value="sha256" ${ui.cryptoMode === "sha256" ? "selected" : ""}>SHA-256 Hashing</option>
               <option value="xor" ${ui.cryptoMode === "xor" ? "selected" : ""}>XOR Cipher (Hex)</option>
             </select>
-            <input type="text" id="vs-c-text" value="${escapeAttr(ui.cryptoText)}" placeholder="Masukkan teks..." />
-            <button type="submit" class="ma-claim-btn">Proses ▶</button>
+            <input type="text" id="vs-c-text" value="${escapeAttr(ui.cryptoText)}" placeholder="${t("Enter text...", "Masukkan teks...")}" />
+            <button type="submit" class="ma-claim-btn">${t("Process ▶", "Proses ▶")}</button>
           </div>
           <label class="vs-shift-row">
-            <span>Pergeseran Kunci (Shift): <strong>${ui.cryptoShift}</strong></span>
+            <span>${t("Cipher Shift Key:", "Pergeseran Kunci (Shift):")} <strong>${ui.cryptoShift}</strong></span>
             <input type="range" id="vs-c-shift" min="1" max="25" value="${ui.cryptoShift}" />
           </label>
         </form>
 
         <div class="vs-cipher-strip">
-          <div><span>ASLI :</span><code>${plainAlpha}</code></div>
-          <div><span>GESER:</span><code style="color:#4ade80;">${escapeHtml(cRes.shift_alphabet)}</code></div>
+          <div><span>${t("PLAIN:", "ASLI :")}</span><code>${plainAlpha}</code></div>
+          <div><span>${t("SHIFT:", "GESER:")}</span><code style="color:#4ade80;">${escapeHtml(cRes.shift_alphabet)}</code></div>
         </div>
 
         <div class="ma-card">
-          <div class="ma-card-top"><strong>HASIL TRANSFORMASI</strong><span class="ma-pill">${escapeHtml(cRes.mode.toUpperCase())}</span></div>
+          <div class="ma-card-top"><strong>${t("TRANSFORM OUTPUT", "HASIL TRANSFORMASI")}</strong><span class="ma-pill">${escapeHtml(cRes.mode.toUpperCase())}</span></div>
           <div class="ma-banner"><code>${escapeHtml(cRes.output_text)}</code></div>
           <div class="ma-note">${escapeHtml(cRes.explanation)}</div>
-          ${cRes.unlocked_flag ? `<div class="agent-flag-pill">🏆 Flag Terbuka Otomatis: <code>${escapeHtml(cRes.unlocked_flag)}</code></div>` : ""}
+          ${cRes.unlocked_flag ? `<div class="agent-flag-pill">🏆 ${t("Flag Auto-Unlocked:", "Flag Terbuka Otomatis:")} <code>${escapeHtml(cRes.unlocked_flag)}</code></div>` : ""}
         </div>`
       : `
         <div class="ma-chips">
@@ -706,7 +730,7 @@ function renderCryptoCodeSite(
         <textarea class="vs-code-editor" id="vs-code-src" rows="7" spellcheck="false">${escapeHtml(ui.codeSource)}</textarea>
         <div class="vs-code-bar">
           <button type="button" class="ma-claim-btn" id="btn-run-code">▶ Run Code</button>
-          <small>100% aman di sandbox Rust WASM (tidak mengirim data keluar)</small>
+          <small>${t("100% safe inside Rust WASM sandbox (zero external network calls)", "100% aman di sandbox Rust WASM (tidak mengirim data keluar)")}</small>
         </div>
         ${
           ui.codeResult
@@ -723,10 +747,10 @@ function renderCryptoCodeSite(
       <div class="ma-head">
         <div>
           <span class="ma-kicker">INTERACTIVE VIEW SITE · CRYPTOGRAPHY PLAYGROUND &amp; CODE RUNNER</span>
-          <h3>🔐 Kriptografi Visual &amp; <em>Mini Code Runner</em></h3>
+          <h3>🔐 ${t("Visual Cryptography &amp; <em>Mini Code Runner</em>", "Kriptografi Visual &amp; <em>Mini Code Runner</em>")}</h3>
         </div>
         <div class="ma-subtabs">
-          <button type="button" class="ma-tab ${ui.cryptoTab === "crypto" ? "active" : ""}" data-ctab="crypto">🔐 Kripto Cipher</button>
+          <button type="button" class="ma-tab ${ui.cryptoTab === "crypto" ? "active" : ""}" data-ctab="crypto">🔐 ${t("Crypto Cipher", "Kripto Cipher")}</button>
           <button type="button" class="ma-tab ${ui.cryptoTab === "code" ? "active" : ""}" data-ctab="code">🐍/🦀 Code Runner</button>
         </div>
       </div>
@@ -759,7 +783,12 @@ function renderCryptoCodeSite(
     runCrypto();
   });
 
-  container.querySelector("#vs-c-shift")?.addEventListener("change", (ev) => {
+  container.querySelector("#vs-c-mode")?.addEventListener("change", (ev) => {
+    ui.cryptoMode = (ev.target as HTMLSelectElement).value;
+    runCrypto();
+  });
+
+  container.querySelector("#vs-c-shift")?.addEventListener("input", (ev) => {
     ui.cryptoShift = Number((ev.target as HTMLInputElement).value);
     runCrypto();
   });
@@ -767,10 +796,15 @@ function renderCryptoCodeSite(
   container.querySelectorAll<HTMLButtonElement>("[data-clang]").forEach((btn) => {
     btn.addEventListener("click", () => {
       ui.codeLang = (btn.dataset.clang as "python" | "rust") ?? "python";
+      const en = getLang() === "en";
       ui.codeSource =
         ui.codeLang === "rust"
-          ? 'fn main() {\n    println!("Halo dari SiberPress Rust WASM!");\n    println!("Ownership & Memory Safety: AKTIF");\n}'
-          : '# Mini Proyek Python Cybersecurity\ntarget = "siberpress.lab"\nprint("Memindai target legal: " + target)\nprint("Status koneksi: AMAN")';
+          ? en
+            ? 'fn main() {\n    println!("Hello from SiberPress Rust WASM!");\n    println!("Ownership & Memory Safety: ACTIVE");\n}'
+            : 'fn main() {\n    println!("Halo dari SiberPress Rust WASM!");\n    println!("Ownership & Memory Safety: AKTIF");\n}'
+          : en
+            ? '# Mini Cybersecurity Python Script\ntarget = "siberpress.lab"\nprint("Scanning authorized target: " + target)\nprint("Connection status: SAFE")'
+            : '# Mini Proyek Python Cybersecurity\ntarget = "siberpress.lab"\nprint("Memindai target legal: " + target)\nprint("Status koneksi: AMAN")';
       ui.codeResult = null;
       onUiChange();
     });

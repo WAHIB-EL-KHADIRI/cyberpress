@@ -917,7 +917,7 @@ body {
 }
 
 .split-view.lab-fullscreen {
-  grid-template-columns: 0px 0px 1fr !important;
+  grid-template-columns: 1fr !important;
 }
 
 .split-view.lab-fullscreen .pane-learn,
@@ -1937,7 +1937,7 @@ body {
 .cf-overlay {
   position: absolute;
   inset: 0;
-  z-index: 30;
+  z-index: 50;
   background: rgba(15, 23, 42, 0.78);
   display: flex;
   align-items: center;
@@ -5196,4 +5196,286 @@ body {
 
 .vs-hops-row {
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
+
+/* ==================== v4.1 SETTINGS MODAL, STREAK POPOVER & 100% CLICKABLE POLISH ==================== */
+.streak-pill,
+.xp-badge,
+.clickable-chip,
+.clickable-counter {
+  cursor: pointer;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.streak-pill:hover,
+.xp-badge:hover,
+.clickable-chip:hover,
+.clickable-counter:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.settings-trigger {
+  font-weight: 600;
+}
+
+.streak-popover {
+  position: fixed;
+  top: 58px;
+  right: 110px;
+  z-index: 88;
+  width: min(300px, 92vw);
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 2px solid var(--border-strong);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+
+.sp-main-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.streak-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.sw-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.sw-day.active {
+  background: rgba(255, 82, 6, 0.14);
+  border-color: var(--accent-orange);
+}
+
+.sw-day.today {
+  border-width: 2px;
+  border-color: var(--accent-cobalt);
+}
+
+.sp-note {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+/* Settings Modal */
+.settings-modal {
+  width: min(560px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 2px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
+}
+
+.set-section {
+  padding: 12px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.set-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+  margin-bottom: 8px;
+}
+
+.set-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.set-seg-btn {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-page);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.set-seg-btn:hover {
+  border-color: var(--accent-cobalt);
+}
+
+.set-seg-btn.active {
+  background: var(--accent-cobalt);
+  color: #ffffff;
+  border-color: var(--accent-cobalt);
+}
+
+.set-help {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.set-audio-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.set-vol-wrap {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.set-data-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.set-footer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+/* Lab Topbar Scroll Buttons */
+.lab-scroll-btn {
+  flex-shrink: 0;
+  width: 24px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid var(--lab-border);
+  background: rgba(244, 242, 230, 0.08);
+  color: #f4f2e6;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lab-scroll-btn:hover {
+  background: var(--accent-cobalt);
+  border-color: var(--accent-cobalt);
+}
+
+/* Clickable Milestone Chests, Roadmap Syllabus Buttons, Green Command Pills & SIEM Log Rows */
+button.wp-chest {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+button.wp-chest:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-cobalt);
+}
+
+.rm-sec-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  background: var(--bg-page);
+  color: var(--ink-primary);
+  transition: border-color 130ms ease, transform 130ms ease;
+}
+
+.rm-sec-btn:hover {
+  border-color: var(--accent-cobalt);
+  transform: translateX(2px);
+}
+
+.rm-sec-go {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent-cobalt);
+  flex-shrink: 0;
+}
+
+button.green-cmd-pill {
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+button.green-cmd-pill:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.siem-log-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.siem-log-row:hover,
+.siem-log-row.active {
+  background: rgba(56, 189, 248, 0.18);
+  color: #ffffff;
+}
+
+.ctf-hint-inline {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(255, 191, 0, 0.14);
+  border: 1px dashed var(--accent-orange);
+  font-size: 12.5px;
+  line-height: 1.45;
 }
