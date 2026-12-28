@@ -45,7 +45,7 @@ export function createInitialAgentState(): AgentMiniAppState {
 }
 
 function getManPages(): Record<string, { title: string; syntax: string; flags: string[] }> {
-  if (getLang() === "en") {
+  if (getLang() !== "id") {
     return {
       nc: {
         title: "nc — Netcat (TCP/UDP Networking Swiss-Army Knife)",

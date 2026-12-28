@@ -145,9 +145,7 @@ export function renderLearnHubView(
         <div class="rm-fork-box">
           <span class="tier-kicker">${t("CHOOSE YOUR CYBERSECURITY SPECIALIZATION", "PILIH SPESIALISASI KARIER CYBER SECURITY")}</span>
           <h2>${
-            lang === "en"
-              ? "4 <em>CyberPress</em> Career Tracks — All 100% Free!"
-              : "4 Jalur Karier <em>CyberPress</em> — Semua Terbuka 100% Gratis!"
+            t("4 <em>CyberPress</em> Career Tracks — All 100% Free!", "4 Jalur Karier <em>CyberPress</em> — Semua Terbuka 100% Gratis!")
           }</h2>
           <p>${t(
             "Click any path card to inspect the full clickable syllabus & jump straight into its interactive labs. Not sure where to begin?",
@@ -184,7 +182,7 @@ export function renderLearnHubView(
       .join("");
     bodyHtml = `
       <div class="hub-intro">
-        <h2>${lang === "en" ? "Multi-Machine Network Labs (<em>Networks &amp; Pivoting</em>)" : "Lab Jaringan Multi-Mesin (<em>Networks &amp; Pivoting</em>)"}</h2>
+        <h2>${t("Multi-Machine Network Labs (<em>Networks &amp; Pivoting</em>)", "Lab Jaringan Multi-Mesin (<em>Networks &amp; Pivoting</em>)")}</h2>
         <p>${t(
           "Each lab injects a live multi-node enterprise topology (DMZ, Active Directory, Zero-Trust Mesh) directly into the Rust WASM engine & 2D packet map!",
           "Setiap lab langsung menyuntikkan topologi korporat multi-node (DMZ, Active Directory, Zero-Trust Mesh) ke otak Rust WASM & peta 2D interaktif!"
@@ -195,7 +193,7 @@ export function renderLearnHubView(
     bodyHtml = `
       <div class="hub-intro ai-hero-strip">
         <span class="tier-kicker">${t("AI UPSKILLING · 100% FREE (ZERO PAYWALL)", "AI UPSKILLING · 100% GRATIS (TANPA PAYWALL)")}</span>
-        <h2>${lang === "en" ? "AI Security &amp; <em>Agentic AI Security</em>" : "Keamanan AI &amp; <em>Agentic AI Security</em>"}</h2>
+        <h2>${t("AI Security &amp; <em>Agentic AI Security</em>", "Keamanan AI &amp; <em>Agentic AI Security</em>")}</h2>
         <p>${t(
           "Learn AI security fundamentals, Prompt Injection, Agent Hijacking & dissect live sub-agent tool traces with <strong>OrbitCyber AI Agent + Inspector Trace</strong>!",
           "Pelajari fondasi AI, Prompt Injection, Agent Hijacking, & bedah eksekusi sub-agent secara langsung menggunakan <strong>OrbitCyber AI Agent + Inspector Trace</strong>!"
@@ -261,7 +259,7 @@ export function renderLearnHubView(
       .join("");
     bodyHtml = `
       <div class="hub-intro">
-        <h2>${lang === "en" ? "Recent Threats &amp; Real-World <em>CVE Case Studies</em>" : "Ancaman Terbaru &amp; Studi Kasus <em>CVE Dunia Nyata</em>"}</h2>
+        <h2>${t("Recent Threats &amp; Real-World <em>CVE Case Studies</em>", "Ancaman Terbaru &amp; Studi Kasus <em>CVE Dunia Nyata</em>")}</h2>
         <p>${t(
           "15-minute rapid labs dissecting real-world vulnerabilities (React2Shell, OpenSSH Hardening & AI Agent Shortcut) and their mitigations.",
           "Lab kilat 15 menit yang membedah celah populer (React2Shell, OpenSSH Hardening, & AI Agent Shortcut) beserta cara mitigasinya."
@@ -283,7 +281,7 @@ export function renderLearnHubView(
             "LEARN CYBER SECURITY · 21 MODULES + 4 CAREER TRACKS + MINI-APPS",
             "LEARN CYBER SECURITY · 21 MODUL + 4 JALUR KARIER + MINI-APPS"
           )}</span>
-          <h1>${lang === "en" ? "Learning Roadmap &amp; <em>Career Paths</em>" : "Peta Belajar &amp; <em>Katalog Karier</em>"}</h1>
+          <h1>${t("Learning Roadmap &amp; <em>Career Paths</em>", "Peta Belajar &amp; <em>Katalog Karier</em>")}</h1>
         </div>
         <div class="hub-subtabs">
           <button type="button" class="ws-tab ${ui.tab === "roadmap" ? "active" : ""}" data-ltab="roadmap">🗺 ${t("4-TRACK ROADMAP", "ROADMAP 4 JALUR")}</button>

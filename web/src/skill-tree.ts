@@ -70,7 +70,7 @@ export function renderSkillTreeModal(
       <div class="st-header">
         <div>
           <span class="tier-kicker">${t("FULL CURRICULUM · 0 LIMITS · MODULE 0 — MODULE 20", "KURIKULUM LENGKAP · 0 LIMIT · MODUL 0 — MODUL 20")}</span>
-          <h2>${lang === "en" ? "Learning Map &amp; <em>Skill Tree</em>" : "Peta Belajar &amp; <em>Skill Tree</em>"}</h2>
+          <h2>${t("Learning Map &amp; <em>Skill Tree</em>", "Peta Belajar &amp; <em>Skill Tree</em>")}</h2>
         </div>
         <button type="button" class="btn-outline" id="st-close">${t("CLOSE ✕", "TUTUP ✕")}</button>
       </div>

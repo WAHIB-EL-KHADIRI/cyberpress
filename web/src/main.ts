@@ -591,7 +591,7 @@ function renderStreakPopover(root: HTMLElement, rt: AppRuntime): void {
   const streak = computeStreakDays(rt.state.progress.activity_dates);
   const todayIso = toLocalIsoDate();
   const todayCount = rt.state.progress.activity_dates[todayIso] ?? 0;
-  const dayNames = getLang() === "en" ? ["S", "M", "T", "W", "T", "F", "S"] : ["M", "S", "S", "R", "K", "J", "S"];
+  const dayNames = getLang() === "fr" ? ["D", "L", "M", "M", "J", "V", "S"] : getLang() === "en" ? ["S", "M", "T", "W", "T", "F", "S"] : ["M", "S", "S", "R", "K", "J", "S"];
 
   const strip: string[] = [];
   const d = new Date();
@@ -667,6 +667,9 @@ function renderSettingsModal(root: HTMLElement, rt: AppRuntime): void {
             </button>
             <button type="button" class="set-seg-btn ${lang === "id" ? "active" : ""}" data-set-lang="id">
               🇮🇩 Bahasa Indonesia
+            </button>
+            <button type="button" class="set-seg-btn ${lang === "fr" ? "active" : ""}" data-set-lang="fr">
+              🇫🇷 Français
             </button>
           </div>
           <small class="set-help">${t("Changes take effect immediately across all 21 modules, labs, 3D HUD & Echo Mentor without losing progress.", "Perubahan langsung berlaku di seluruh 21 modul, lab, HUD 3D & Echo Mentor tanpa menghapus progres.")}</small>

@@ -114,7 +114,7 @@ function renderPracticeHubInner(
             "PRACTICE ARENA · 100% FREE · 0 LIMITS · RUST WASM",
             "PRACTICE ARENA · 100% GRATIS · 0 LIMIT · RUST WASM"
           )}</span>
-          <h1>${lang === "en" ? "Practice Arena &amp; <em>Cyber Simulators</em>" : "Arena Latihan &amp; <em>Simulator Siber</em>"}</h1>
+          <h1>${t("Practice Arena &amp; <em>Cyber Simulators</em>", "Arena Latihan &amp; <em>Simulator Siber</em>")}</h1>
         </div>
         <div class="hub-subtabs">
           <button type="button" class="ws-tab ${ui.arena === "soc" ? "active" : ""}" data-arena="soc">🛡 SOC SIMULATOR + CISO</button>
@@ -171,7 +171,7 @@ function renderChallengesArena(state: UiStateSnapshot, ui: PracticeHubUiState): 
 
   return `
     <div class="hub-intro">
-      <h2>${lang === "en" ? "CTF Challenges — <em>Test Yourself Unassisted!</em>" : "CTF Challenges — <em>Uji Diri Tanpa Tuntunan!</em>"}</h2>
+      <h2>${t("CTF Challenges — <em>Test Yourself Unassisted!</em>", "CTF Challenges — <em>Uji Diri Tanpa Tuntunan!</em>")}</h2>
       <p>${t(
         "Unlike guided walkthroughs, here you solve independent security puzzles like a real pentester & defender.",
         "Berbeda dari Walkthrough, di sini kamu memecahkan masalah sendiri seperti pentester & defender sungguhan."
@@ -246,9 +246,7 @@ function renderSocArena(state: UiStateSnapshot, ui: PracticeHubUiState): string 
         <div class="soc-panel-head">
           <div>
             <h2>${
-              lang === "en"
-                ? "Welcome to <em>CyberSecure!</em> (CISO Simulation — 7 Concurrent Incidents)"
-                : "Selamat Datang di <em>CyberSecure!</em> (Simulasi CISO — 7 Insiden Serentak)"
+              t("Welcome to <em>CyberSecure!</em> (CISO Simulation — 7 Concurrent Incidents)", "Selamat Datang di <em>CyberSecure!</em> (Simulasi CISO — 7 Insiden Serentak)")
             }</h2>
             <p>${t(
               "You are the company CISO. 7 security incidents just hit at once! Assign the exact right cyber specialist to each zone to unlock <code>FLAG{CISO_TIM_SIBER_KOMPAK}</code>.",

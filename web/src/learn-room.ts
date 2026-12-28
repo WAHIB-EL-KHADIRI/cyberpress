@@ -50,7 +50,7 @@ interface ModulePedagogyExtra {
 }
 
 function getModulePedagogy(modNum: number): ModulePedagogyExtra {
-  const en = getLang() === "en";
+  const en = getLang() !== "id";
   switch (modNum) {
     case 0:
       return {
